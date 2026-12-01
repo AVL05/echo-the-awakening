@@ -4,6 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(root/'work'/'python'))
 from playwright.sync_api import sync_playwright,expect
+for folder in ('work/temp','outputs'):(root/folder).mkdir(parents=True,exist_ok=True)
 os.environ['TEMP']=os.environ['TMP']=str(root/'work'/'temp')
 base=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4173/'
 tree=ast.parse((root/'tests'/'playthrough.py').read_text(encoding='utf-8'))
@@ -32,11 +33,13 @@ with sync_playwright() as p:
     page.wait_for_function("()=>qaAudioContexts[0]?.state==='running'")
     page.get_by_label('Silenciar sonido').click();page.wait_for_function('()=>qaAudioContexts[0].qaGains[0].gain.value<0.02')
     page.get_by_label('Activar sonido').click();page.wait_for_function('()=>qaAudioContexts[0].qaGains[0].gain.value>0.3')
-    page.evaluate("()=>{const p=qaGame.getState().progress;qaGame.setState({progress:{...p,story:{...p.story,stats:{...p.story.stats,interactions:2}}}})}")
-    expect(page.get_by_label('Guía de primeros pasos')).to_be_visible()
-    page.evaluate("()=>{const p=qaGame.getState().progress;qaGame.setState({progress:{...p,cell:true}})}")
-    expect(page.get_by_label('Guía de primeros pasos')).to_contain_text('02 /')
-    page.evaluate("()=>{const p=qaGame.getState().progress;qaGame.setState({progress:{...p,installed:true},phase:'terminal',activeTerminal:'containment'})}")
+    guide=page.get_by_label('Guía de primeros pasos')
+    expect(guide).to_contain_text('Revisa el área donde despertaste.')
+    carry="(inventory)=>{const p=qaGame.getState().progress;qaGame.setState({progress:{...p,story:{...p.story,escape:{...p.story.escape,inventory}}}})}"
+    page.evaluate(carry,['badge']);expect(guide).to_have_count(0)
+    page.evaluate(carry,[]);expect(guide).to_be_visible()
+    guide.get_by_role('button',name='Entendido',exact=True).click();expect(guide).to_have_count(0)
+    page.evaluate("()=>{const p=qaGame.getState().progress;qaGame.setState({progress:{...p,cell:true,installed:true,story:{...p.story,escape:{...p.story.escape,inventory:['badge'],locker:true,cellDocked:true,fuseInstalled:true,powerRouted:true}}},phase:'terminal',activeTerminal:'containment'})}")
     expect(page.locator('.ai-invitation')).to_contain_text('300 MB')
     assert page.locator('.command-list').bounding_box()['y']<page.locator('.ai-terminal').bounding_box()['y']
     page.locator('.ai-invitation').click();page.wait_for_function("()=>document.activeElement.id==='echo-local-ai'")
@@ -54,7 +57,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Cerrar enlace').click()
     page.keyboard.press('Escape');page.wait_for_function("()=>qaAudioContexts[0].state==='suspended'")
     page.get_by_role('button',name='Reanudar experiencia').click();page.wait_for_function("()=>qaAudioContexts[0].state==='running'")
-    checks.append('onboarding after two interactions, AI consent/requisites, Web Audio mute/pause/resume')
+    checks.append('first-steps guide hides with the badge and on dismissal, AI consent/requisites, Web Audio mute/pause/resume')
     page.close()
     context=browser.new_context(viewport={'width':700,'height':800},reduced_motion='reduce')
     page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
