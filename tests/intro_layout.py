@@ -4,6 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(root/'work'/'python'))
 from playwright.sync_api import sync_playwright,expect
+for folder in ('work/temp','outputs'):(root/folder).mkdir(parents=True,exist_ok=True)
 os.environ['TEMP']=os.environ['TMP']=str(root/'work'/'temp')
 base=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4173/'
 results=[]
