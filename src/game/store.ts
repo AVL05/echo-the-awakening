@@ -34,7 +34,7 @@ type Game = {
 export const useGame = create<Game>((set) => ({
   progress: loaded.progress, recovery: loaded.recovery, phase: 'intro', target: null,
   message: checkpointMessage(loaded.progress),
-  ready: false, labReady: false, coreReady: false, backend: '', quality: 'auto', tier: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'low' : 'laptop', resolutionScale: 1, performanceLevel: 0, effects: true, muted: false,
+  ready: false, labReady: false, coreReady: false, backend: '', quality: 'auto', tier: 'laptop', resolutionScale: 1, performanceLevel: 0, effects: true, muted: false,
   saveFailed: false, locked: false, inputMode: 'mouse',
   activeTerminal: 'containment', document: null, valve: 0, cinematic: null, skipCinematic: false,
   mechanism: null, incident: null, powerLines: loaded.progress.story.escape.powerRouted ? '101' : '000',

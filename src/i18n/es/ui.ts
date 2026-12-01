@@ -12,7 +12,6 @@ export const ui = {
     metrics: 'Mostrar métricas reales durante el juego',
     controls: 'WASD para caminar · Mayús para correr · Ratón para mirar · E para interactuar · R para girar un regulador señalado · J para consultar el registro · I para inventario · Esc para pausar.',
     keyboardOnly: 'Solo con teclado: ← y → para girar, Re Pág y Av Pág para mirar arriba y abajo, ↑ y ↓ para avanzar y retroceder.',
-    touch: 'En pantalla táctil, mantén pulsada la cruceta y arrastra la escena con otro dedo para mirar.',
   },
   terminal: {
     greetConfront: 'Tengo los actuadores del circuito conectados. Validaré los valores que indiques; no volveré a ocultarte el resultado.',
@@ -36,10 +35,8 @@ export const ui = {
     optics: ['CUSTODIA VERIFICADA', 'Una firma que ECHO no controla.'] as [string, string],
     archive: ['CRONOLOGÍA CONTRASTADA', 'El apagón no fue el principio.'] as [string, string],
   },
-  touch: { movement: 'Movimiento', forward: 'Avanzar', left: 'Izquierda', back: 'Retroceder', right: 'Derecha', interact: 'Interactuar', aim: 'Apunta cerca' },
   firstSteps: {
     label: 'Guía de primeros pasos', eyebrow: 'PRIMEROS PASOS', title: 'Revisa el área donde despertaste.',
-    touch: 'Cruceta para caminar. Arrastra para mirar. Apunta y pulsa Interactuar.',
     keyboard: 'WASD para caminar. Ratón para mirar. Apunta y pulsa E. Consulta el registro con J si necesitas una pista.',
     dismiss: 'Entendido',
   },
@@ -66,6 +63,17 @@ export const ui = {
     reloadRecover: 'Recargar y recuperar partida', back: 'Volver', resume: 'Reanudar experiencia',
     keepSave: 'Conservar partida', restart: 'Reiniciar capítulo', restartWarning: 'Se borrará el progreso de este capítulo.', restartConfirm: 'Borrar progreso y volver al inicio',
     technicalLoading: 'Cargando el apartado técnico…', skip: 'Omitir secuencia',
+  },
+  // Shown on phones and tablets instead of the game.
+  desktopOnly: {
+    title: 'Necesitas un ordenador para jugar.',
+    intro: 'ECHO es una experiencia 3D en primera persona. No está disponible en teléfonos ni tabletas.',
+    requirements: [
+      { name: 'Teclado', use: 'Para caminar, interactuar y consultar el registro.' },
+      { name: 'Ratón o panel táctil', use: 'Para mirar alrededor.' },
+      { name: 'GPU capaz', use: 'Aceleración gráfica por hardware activada y un navegador con WebGL 2 o WebGPU.' },
+    ],
+    open: { before: 'Abre ', after: ' en tu ordenador. En un equipo convertible, activa el modo portátil y recarga la página.' },
   },
   narrative: { awakening: 'RECUPERANDO CONSCIENCIA / PUEDES MOVERTE', incident: 'CANAL AUXILIAR / INCIDENTE' },
   boot: {

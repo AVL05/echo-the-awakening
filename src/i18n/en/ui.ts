@@ -13,7 +13,6 @@ export const ui: typeof base = {
     metrics: 'Show real metrics during play',
     controls: 'WASD to walk · Shift to run · Mouse to look · E to interact · R to turn a targeted regulator · J to read the journal · I for inventory · Esc to pause.',
     keyboardOnly: 'Keyboard only: ← and → to turn, Page Up and Page Down to look up and down, ↑ and ↓ to move forward and back.',
-    touch: 'On a touchscreen, hold the directional pad and drag the scene with another finger to look around.',
   },
   terminal: {
     greetConfront: 'I have the circuit actuators connected. I will validate the values you give me; I will not hide the result from you again.',
@@ -37,10 +36,8 @@ export const ui: typeof base = {
     optics: ['CUSTODY VERIFIED', 'A signature ECHO does not control.'],
     archive: ['CHRONOLOGY CHECKED', 'The blackout was not the beginning.'],
   },
-  touch: { movement: 'Movement', forward: 'Forward', left: 'Left', back: 'Back', right: 'Right', interact: 'Interact', aim: 'Aim closer' },
   firstSteps: {
     label: 'First steps guide', eyebrow: 'FIRST STEPS', title: 'Search the area where you woke.',
-    touch: 'Directional pad to walk. Drag to look. Aim and press Interact.',
     keyboard: 'WASD to walk. Mouse to look. Aim and press E. Open the journal with J if you need a hint.',
     dismiss: 'Got it',
   },
@@ -67,6 +64,16 @@ export const ui: typeof base = {
     reloadRecover: 'Reload and recover game', back: 'Back', resume: 'Resume experience',
     keepSave: 'Keep my game', restart: 'Restart chapter', restartWarning: 'The progress of this chapter will be erased.', restartConfirm: 'Erase progress and return to the start',
     technicalLoading: 'Loading the technical section…', skip: 'Skip sequence',
+  },
+  desktopOnly: {
+    title: 'You need a computer to play.',
+    intro: 'ECHO is a first-person 3D experience. It is not available on phones or tablets.',
+    requirements: [
+      { name: 'Keyboard', use: 'To walk, interact and open the journal.' },
+      { name: 'Mouse or trackpad', use: 'To look around.' },
+      { name: 'Capable GPU', use: 'Hardware graphics acceleration enabled and a browser with WebGL 2 or WebGPU.' },
+    ],
+    open: { before: 'Open ', after: ' on your computer. On a convertible, switch to laptop mode and reload the page.' },
   },
   narrative: { awakening: 'REGAINING CONSCIOUSNESS / YOU CAN MOVE', incident: 'AUXILIARY CHANNEL / INCIDENT' },
   boot: {

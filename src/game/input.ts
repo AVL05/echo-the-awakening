@@ -6,5 +6,4 @@ export const movementKeys = new Set([
 
 export const controls = {
   keys: new Set<string>(),
-  touch: new Map<number, readonly [x: number, z: number]>(),
 };

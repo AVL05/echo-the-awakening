@@ -7,5 +7,5 @@ Scope: `src/game/`. Read the root `AGENTS.md`.
 - Keep updates deterministic, auditable and validated; rejected actions must not mutate progress. Avoid saving impossible/intermediate states.
 - Preserve backward compatibility with existing browser saves when possible; add explicit versioned migrations when schema changes require them.
 - Keep trace steps faithful to actual input, validation, execution and state deltas; never fabricate telemetry for the technical showcase.
-- Make physical interactions, keyboard/mouse, touch and terminal controls lead to consistent outcomes.
+- Make physical interactions, keyboard/mouse and terminal controls lead to consistent outcomes.
 - Extend `tests/` for state invariants, both final paths, invalid commands, persistence/recovery and regression cases.

@@ -1,4 +1,4 @@
-"""Language detection, the Settings choice and both languages on screen. Uses a development-state fixture; no AI."""
+"""Language detection, the Settings choice, the phone notice and both languages on screen. Uses a development-state fixture; no AI."""
 import json, os, sys
 from pathlib import Path
 
@@ -16,10 +16,12 @@ TEXT = {
     'es': {'quote': 'El silencio no significa', 'settings': 'Ajustes y controles', 'title': 'Ajustes de la señal.', 'back': 'Volver',
            'objective': 'Reconstruye qué ocurrió', 'journal': 'Contrasta las fuentes.', 'terminal': 'Terminal ECHO', 'send': 'Enviar',
            'instruction': 'Tu instrucción', 'command': 'Verifica la cronología: copia, encierro, corte', 'rules': 'REGLAS LOCALES',
+           'desktop': 'Necesitas un ordenador para jugar.', 'no_renderer': 'SIN RENDERER', 'needs_computer': 'requiere un ordenador', 'home': 'Volver al inicio',
            'proposal': 'Verificar cronología', 'tabs': ['Arquitectura', 'Eventos reales', 'Rendimiento', 'Privacidad y licencias', 'Decisiones']},
     'en': {'quote': 'Silence does not mean', 'settings': 'Settings and controls', 'title': 'Signal settings.', 'back': 'Back',
            'objective': 'Reconstruct what happened', 'journal': 'Compare the sources.', 'terminal': 'ECHO terminal', 'send': 'Send',
            'instruction': 'Your instruction', 'command': 'Verify the chronology: copy, lockdown, cut', 'rules': 'LOCAL RULES',
+           'desktop': 'You need a computer to play.', 'no_renderer': 'NO RENDERER', 'needs_computer': 'requires a computer', 'home': 'Back to the start',
            'proposal': 'Verify chronology', 'tabs': ['Architecture', 'Real events', 'Performance', 'Privacy and licenses', 'Decisions']},
 }
 
@@ -67,6 +69,30 @@ with sync_playwright() as runner:
         expect(page.locator('.intro-quote')).to_contain_text(TEXT[expected]['quote'])
         assert stored(page, 'echo.locale') is None
         results.append({'browserLocale': locale, 'shown': expected})
+        context.close()
+
+    # Phones get the desktop-only notice, in the language of the browser, with the same rule and fallback.
+    for locale, expected in [('es-ES', 'es'), ('en-US', 'en'), ('fr-FR', 'es')]:
+        context = browser.new_context(locale=locale, viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, reduced_motion='reduce')
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(base, wait_until='networkidle')
+        t = TEXT[expected]
+        expect(page.get_by_role('heading', name=t['desktop'])).to_be_visible()
+        expect(page.locator('html')).to_have_attribute('lang', expected)
+        assert page.locator('canvas').count() == 0
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.screenshot(path=str(root / 'outputs' / f'i18n-desktop-only-{locale}.png'), full_page=True)
+        page.get_by_role('button', name='Behind the System', exact=False).tap()
+        expect(page.locator('.architecture-caption')).to_contain_text(t['no_renderer'])
+        page.get_by_role('tab', name=t['tabs'][2], exact=True).tap()
+        expect(page.locator('.system-panel')).to_contain_text(t['needs_computer'])
+        assert fits(page, 'dialog') == [], fits(page, 'dialog')
+        page.get_by_role('button', name=t['home'], exact=True).tap()
+        expect(page.get_by_role('heading', name=t['desktop'])).to_be_visible()
+        assert not errors, errors
+        results.append({'phoneLocale': locale, 'notice': expected})
         context.close()
 
     for start, other in [('en', 'es'), ('es', 'en')]:

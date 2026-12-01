@@ -1,10 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { adjustRegulator, interact, resume, openPanel, targetLabel, openTechnical, closeTechnical } from './game/actions';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { adjustRegulator, interact, resume, openPanel, targetLabel, openTechnical } from './game/actions';
 import { chime, pauseAudio, setMuted, setReactorAudio, wakeAudio } from './game/audio';
 import { echoCommands } from './game/commands';
 import { objective, type Command } from './game/progress';
 import { useGame, type Quality } from './game/store';
-import { controls } from './game/input';
 import AiTerminal from './ai/AiTerminal';
 import Modal from './Modal';
 import RuntimeMetrics from './RuntimeMetrics';
@@ -16,9 +15,9 @@ import { useLocale, useLocaleChoice, useText } from './i18n/react';
 import EscapePanels from './EscapePanels';
 import NarrativeEvents from './NarrativeEvents';
 import { inventory, solvedPuzzles } from './game/escape';
+import TechnicalPanel, { useTechnicalRoute } from './TechnicalPanel';
 
 const World = lazy(() => import('./scene/World'));
-const BehindSystem = lazy(() => import('./BehindSystem'));
 
 function Icon({ name }: { name: 'sound' | 'mute' | 'settings' | 'arrow' | 'pause' }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
@@ -34,7 +33,7 @@ function Settings() {
   return <div className="settings-fields">
     <label>{text.language} <select value={language} onChange={e => setLocaleChoice(e.target.value as LocaleChoice)}><option value="auto">{text.languageAuto}</option>{LOCALES.map(id => <option key={id} value={id} lang={id}>{LOCALE_NAMES[id]}</option>)}</select></label>
     <label>{text.quality} <select value={quality} onChange={e => {
-      const quality = e.target.value as Quality; set({ quality, resolutionScale: 1, performanceLevel: 0, tier: quality === 'auto' ? matchMedia('(pointer: coarse)').matches ? 'low' : 'laptop' : quality });
+      const quality = e.target.value as Quality; set({ quality, resolutionScale: 1, performanceLevel: 0, tier: quality === 'auto' ? 'laptop' : quality });
     }}>{(['auto', 'laptop', 'low', 'medium', 'high'] as const).map(id => <option key={id} value={id}>{text.qualityOptions[id]}</option>)}</select></label>
     <label className="metrics-toggle"><input type="checkbox" checked={effects} onChange={e => set({ effects: e.target.checked })} /> {text.effects}</label>
     <p className="fineprint">{text.qualityNote}</p>
@@ -50,7 +49,6 @@ function Settings() {
     <label className="metrics-toggle"><input type="checkbox" checked={panel} onChange={e => useTelemetry.setState({ panel: e.target.checked })} /> {text.metrics}</label>
     <p className="fineprint">{text.controls}</p>
     <p className="fineprint">{text.keyboardOnly}</p>
-    <p className="fineprint">{text.touch}</p>
   </div>;
 }
 
@@ -121,25 +119,6 @@ function SystemCue() {
   return <div className={`system-cue ${cue}`} key={cue} role="status"><span>{text[0]}</span><strong>{text[1]}</strong><i /></div>;
 }
 
-function TouchControls() {
-  const phase = useGame(s => s.phase);
-  const target = useGame(s => s.target);
-  const text = useText().ui.touch;
-  if (phase !== 'playing') return null;
-  const release = (e: PointerEvent<HTMLButtonElement>) => { controls.touch.delete(e.pointerId); };
-  return <div className="touch-controls">
-    <div className="dpad" aria-label={text.movement}>
-      {([['↑', 0, -1, 'forward'], ['←', -1, 0, 'left'], ['↓', 0, 1, 'back'], ['→', 1, 0, 'right']] as const).map(([label, x, z, name]) =>
-        <button key={name} aria-label={text[name]} onPointerDown={e => {
-          if (e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          controls.touch.set(e.pointerId, [x, z]);
-        }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>)}
-    </div>
-    <button className="touch-interact" disabled={!target} onClick={() => void interact()}>E<span>{target ? text.interact : text.aim}</span></button>
-  </div>;
-}
-
 function FirstSteps() {
   const hasBadge = useGame(s => s.progress.story.escape.inventory.includes('badge'));
   const phase = useGame(s => s.phase);
@@ -147,8 +126,7 @@ function FirstSteps() {
   const [dismissed, setDismissed] = useState(false);
   const text = useText().ui.firstSteps;
   if (dismissed || hasBadge || target || phase !== 'playing') return null;
-  const touch = matchMedia('(pointer: coarse)').matches;
-  return <aside className="first-steps" aria-label={text.label}><span>{text.eyebrow}</span><strong>{text.title}</strong><p>{touch ? text.touch : text.keyboard}</p><button onClick={() => setDismissed(true)}>{text.dismiss}</button></aside>;
+  return <aside className="first-steps" aria-label={text.label}><span>{text.eyebrow}</span><strong>{text.title}</strong><p>{text.keyboard}</p><button onClick={() => setDismissed(true)}>{text.dismiss}</button></aside>;
 }
 
 function MetricsOverlay() {
@@ -161,7 +139,7 @@ export default function App() {
   const s = useGame();
   const m = useText(), app = m.ui.app, zones = m.world.zones;
   const locale = useLocale();
-  useEffect(() => { if (location.pathname.replace(/\/$/, '') === '/behind-the-system') openTechnical(); }, []);
+  useTechnicalRoute();
   const [settings, setSettings] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const intro = s.phase === 'intro';
@@ -223,7 +201,6 @@ export default function App() {
         <aside className="inventory-indicator" aria-label={app.cellState}><span className={s.progress.cell ? 'inventory-cell acquired' : 'inventory-cell'} aria-hidden="true"><i /><i /><i /></span><div><small>{app.starterCell}</small><strong>{s.progress.power ? app.cellConnected : s.progress.installed ? app.cellInstalled : s.progress.cell ? app.cellHeld : app.cellSearching}</strong></div></aside>
       </>}
       {s.saveFailed && <p className="save-warning" role="status">{app.saveFailed}</p>}
-      <TouchControls />
     </>}
 
     <footer className="footer"><span><span className="status-dot" /> {intro ? app.standby : s.progress.power ? app.gridStable : app.gridAux}</span><span className="footer-center">{intro ? app.headphones : app.footer}</span><span>{s.backend || app.initialising} <i /> {s.quality === 'auto' && 'AUTO / '}{m.world.quality[s.tier].toUpperCase()}</span></footer>
@@ -240,7 +217,7 @@ export default function App() {
     </Modal>}
     {['document', 'journal', 'valve'].includes(s.phase) && <NarrativePanels />}
     {(s.phase === 'mechanism' || s.phase === 'inventory') && <EscapePanels />}
-    {s.phase === 'technical' && <LoadBoundary><Suspense fallback={<Modal label="Behind the System" onEscape={closeTechnical}><p role="status">{app.technicalLoading}</p><button onClick={closeTechnical}>{app.back}</button></Modal>}><BehindSystem /></Suspense></LoadBoundary>}
+    {s.phase === 'technical' && <TechnicalPanel />}
     {s.phase === 'cinematic' && s.cinematic && <section className="cinematic-caption" aria-live="polite"><span className="eyebrow">{m.world.cinema[s.cinematic][0]}</span><h2>{m.world.cinema[s.cinematic][1]}</h2><p>{m.world.cinema[s.cinematic][2]}</p><button className="text-button" onClick={() => s.set({ skipCinematic: true })}>{app.skip}</button></section>}
     {completed && <Ending />}
     <LoadingStatus />

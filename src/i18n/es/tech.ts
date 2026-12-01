@@ -3,7 +3,7 @@ import type { Stage } from '../../game/telemetry';
 
 export const tech = {
   nodes: {
-    player: { title: 'Jugador', detail: 'Teclado, ratón y contactos táctiles llegan a controles compartidos. El raycasting comprueba distancia y oclusión antes de interactuar.' },
+    player: { title: 'Jugador', detail: 'Teclado y ratón llegan a controles compartidos. El raycasting comprueba distancia y oclusión antes de interactuar.' },
     render: { title: 'WebGPU / WebGL 2', detail: 'React Three Fiber coordina Three.js. Automático usa WebGL 2 como opción conservadora; Ajustes permite comparar WebGPU, con fallback si no se puede iniciar. Portátil busca 60 FPS con hasta 1,2 millones de píxeles y sombras de 512 px a 8/4/2 Hz. Ventanas de 4 s, recuperación lenta y 12 s entre ajustes adaptan resolución, sombras y polvo sin cambiar de perfil. Medio y Alto conservan su detalle.' },
     worker: { title: 'Web Worker', detail: 'Las peticiones identificadas cruzan postMessage. La descarga, compilación e inferencia ocurren fuera del hilo de interfaz. Solo hay una petición en vuelo; cancelar termina el Worker.' },
     model: { title: 'WebLLM · IA local', detail: 'Qwen2.5 de 0,5B se descarga voluntariamente una vez y se conserva en Cache API. WebLLM usa WebGPU en el Worker. Antes de aceptar instrucciones, un token descartado prepara GPU y esquema JSON. La inferencia no necesita servidor, clave ni conexión tras completar la caché.' },
@@ -16,7 +16,8 @@ export const tech = {
   events: {
     queryInput: 'Consultar estado real de Lazarus', queryInterpreted: 'Intérprete determinista; no se invoca un LLM.', queryExecuted: 'Consulta real de solo lectura. El progreso no se ha modificado.',
     operation: 'Operación registrada', none: 'Sin operaciones en esta sesión', query: 'Consultar estado real',
-    note: 'Eventos de esta sesión, sin razonamientos internos ni conversaciones ocultas. La consulta de estado ejecuta una operación determinista real de solo lectura. Para registrar una instrucción con IA, vuelve al terminal ECHO.',
+    note: 'Eventos de esta sesión, sin razonamientos internos ni conversaciones ocultas. La consulta de estado ejecuta una operación determinista real de solo lectura.',
+    useTerminal: 'Para registrar una instrucción con IA, vuelve al terminal ECHO.', needsComputer: 'La partida y la IA local requieren un ordenador.',
     input: 'ENTRADA', llm: 'INFERENCIA LOCAL REAL', physical: 'INTERACCIÓN FÍSICA', deterministic: 'DETERMINISTA · SIN LLM',
     changes: 'Cambios reales del estado', noChanges: 'Consulta sin cambios en el progreso.',
     replay: 'Reproducir pasos registrados', pause: 'Pausar reproducción', step: 'Paso',
@@ -29,6 +30,8 @@ export const tech = {
   component: (n: number) => `COMPONENTE ${n} / 08`,
   memory: 'Estado contextual de la partida (puede contener pistas)',
   flow: 'Flujo de instrucciones: jugador → Worker/IA opcional o reglas → JSON → validador → confirmación → estado → guardado. El renderer observa el estado. El modelo nunca recibe acceso directo a la escena ni a localStorage.',
+  noRenderer: 'SIN RENDERER EN ESTE DISPOSITIVO',
+  noMetrics: 'Las métricas se miden durante la partida, que requiere un ordenador. Este dispositivo no carga ningún renderer ni modelo: no hay mediciones que mostrar.',
   requirements: 'Requisitos de IA',
   capabilityStatus: { unchecked: 'sin comprobar', checking: 'comprobando', available: 'comprobación básica superada', unavailable: 'no disponibles' },
   hideMetrics: 'Ocultar métricas durante el juego', showMetrics: 'Mostrar métricas durante el juego',

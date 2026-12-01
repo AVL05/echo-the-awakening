@@ -4,13 +4,14 @@ from pathlib import Path
 root=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(root/'work'/'python'))
 from playwright.sync_api import sync_playwright,expect
+for folder in ('work/temp','outputs'):(root/folder).mkdir(parents=True,exist_ok=True)
 os.environ['TEMP']=os.environ['TMP']=str(root/'work'/'temp')
 base=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:4173/'
 results=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-webgpu'])
-    for width,height in [(1280,720),(1440,900),(390,844)]:
-        context=browser.new_context(locale='es-ES', viewport={'width':width,'height':height},is_mobile=width==390,has_touch=width==390,reduced_motion='reduce')
+    for width,height in [(1280,720),(1440,900),(700,800)]:
+        context=browser.new_context(locale='es-ES', viewport={'width':width,'height':height},reduced_motion='reduce')
         page=context.new_page();page.goto(base,wait_until='networkidle')
         expect(page.get_by_role('button',name='START EXPERIENCE')).to_be_enabled(timeout=30000)
         footer=page.locator('.footer').bounding_box()

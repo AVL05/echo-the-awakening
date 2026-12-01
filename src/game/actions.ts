@@ -160,7 +160,7 @@ export function resume() {
 // Browsers refuse capture after Esc or without a recent click. Keep the player's choice and retry on the next one.
 export function capturePointer() {
   const s = useGame.getState();
-  if (s.phase !== 'playing' || s.inputMode !== 'mouse' || matchMedia('(pointer: coarse)').matches) return;
+  if (s.phase !== 'playing' || s.inputMode !== 'mouse') return;
   const canvas = document.querySelector('canvas');
   if (!canvas?.requestPointerLock) {
     s.set({ inputMode: 'drag', message: t().rules.actions.dragFallback });

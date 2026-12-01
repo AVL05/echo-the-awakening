@@ -15,7 +15,7 @@ with sync_playwright() as p:
     assert ending in ['preserve', 'erase']
     narrative_checks = []
     if test_ai:
-        browser = p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'), locale='es-ES', channel='chrome', headless=True, viewport={'width':1440,'height':960}, device_scale_factor=1, args=['--enable-unsafe-webgpu'])
+        browser = p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),locale='es-ES', channel='chrome', headless=True, viewport={'width':1440,'height':960}, device_scale_factor=1, args=['--enable-unsafe-webgpu'])
         page = browser.new_page()
     else:
         browser = p.chromium.launch(channel='chrome', headless=True, args=['--enable-unsafe-webgpu'])

@@ -2,7 +2,7 @@ import type { tech as base } from '../es/tech';
 
 export const tech: typeof base = {
   nodes: {
-    player: { title: 'Player', detail: 'Keyboard, mouse and touch contacts feed shared controls. Raycasting checks distance and occlusion before any interaction.' },
+    player: { title: 'Player', detail: 'Keyboard and mouse feed shared controls. Raycasting checks distance and occlusion before any interaction.' },
     render: { title: 'WebGPU / WebGL 2', detail: 'React Three Fiber coordinates Three.js. Automatic uses WebGL 2 as the conservative option; Settings lets you compare WebGPU, with a fallback if it cannot start. Laptop targets 60 FPS with up to 1.2 million pixels and 512 px shadows at 8/4/2 Hz. 4 s windows, slow recovery and 12 s between adjustments adapt resolution, shadows and dust without changing profile. Medium and High keep their detail.' },
     worker: { title: 'Web Worker', detail: 'Identified requests cross postMessage. Download, compilation and inference happen off the interface thread. Only one request is in flight; cancelling terminates the Worker.' },
     model: { title: 'WebLLM · Local AI', detail: 'Qwen2.5 0.5B is downloaded once, by choice, and kept in the Cache API. WebLLM uses WebGPU inside the Worker. Before accepting instructions, one discarded token warms up the GPU and the JSON schema. Inference needs no server, key or connection once cached.' },
@@ -15,7 +15,8 @@ export const tech: typeof base = {
   events: {
     queryInput: 'Query the real state of Lazarus', queryInterpreted: 'Deterministic interpreter; no LLM is invoked.', queryExecuted: 'Real read-only query. Progress was not modified.',
     operation: 'Recorded operation', none: 'No operations in this session', query: 'Query real state',
-    note: 'Events from this session, with no internal reasoning or hidden conversations. The status query runs a real, read-only deterministic operation. To record an instruction with AI, go back to the ECHO terminal.',
+    note: 'Events from this session, with no internal reasoning or hidden conversations. The status query runs a real, read-only deterministic operation.',
+    useTerminal: 'To record an instruction with AI, go back to the ECHO terminal.', needsComputer: 'The game and the local AI require a computer.',
     input: 'INPUT', llm: 'REAL LOCAL INFERENCE', physical: 'PHYSICAL INTERACTION', deterministic: 'DETERMINISTIC · NO LLM',
     changes: 'Real state changes', noChanges: 'Query with no change to progress.',
     replay: 'Replay recorded steps', pause: 'Pause replay', step: 'Step',
@@ -28,6 +29,8 @@ export const tech: typeof base = {
   component: n => `COMPONENT ${n} / 08`,
   memory: 'Context state of the game (may contain hints)',
   flow: 'Instruction flow: player → Worker/optional AI or rules → JSON → validator → confirmation → state → save. The renderer observes the state. The model never gets direct access to the scene or to localStorage.',
+  noRenderer: 'NO RENDERER ON THIS DEVICE',
+  noMetrics: 'Metrics are measured during play, which requires a computer. This device loads no renderer or model, so there are no measurements to show.',
   requirements: 'AI requirements',
   capabilityStatus: { unchecked: 'not checked', checking: 'checking', available: 'basic check passed', unavailable: 'unavailable' },
   hideMetrics: 'Hide metrics during play', showMetrics: 'Show metrics during play',

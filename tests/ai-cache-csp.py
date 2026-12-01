@@ -6,6 +6,7 @@ root=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(root/'work'/'python'))
 from playwright.sync_api import sync_playwright,expect
 sys.stdout.reconfigure(encoding='utf-8')
+for folder in ('work/temp','outputs'):(root/folder).mkdir(parents=True,exist_ok=True)
 os.environ['TEMP']=os.environ['TMP']=str(root/'work'/'temp')
 dist=(root/'dist').resolve()
 worker=next((dist/'assets').glob('echo.worker-*.js')).name

@@ -8,7 +8,7 @@ A first-person science-fiction experience built for the browser. Explore an aban
 
 Three connected zones, six connected mechanisms, seven discoverable records and two endings. The entire chapter works without a language model. Optional on-device inference gives ECHO another way to interpret your instructions and propose actual game actions.
 
-Playable in **Spanish** and **English** ([language selection](#languages)). Desktop and touch controls are included. The 10–15 minute playtime is a design target, not a measured average from player research.
+Playable in **Spanish** and **English** ([language selection](#languages)). **Desktop only:** the game needs a computer with a keyboard, a mouse or trackpad and hardware-accelerated graphics. Phones and tablets see a notice instead, in their browser's language, without loading the 3D world or offering the local model; Behind the System stays readable there. The 10–15 minute playtime is a design target, not a measured average from player research.
 
 ![Containment reactor and opening screen](docs/images/awakening.png)
 
@@ -63,9 +63,11 @@ Production preview normally runs at `http://127.0.0.1:4173/`. The build also run
 
 ## Controls and recovery
 
-**WASD** moves, hold **Shift** to sprint, and use the **mouse** to look. **E** interacts, **R** turns a pointed laboratory regulator without opening its panel, **J** opens the journal, **I** opens the inventory, and **Esc** pauses. To play with the keyboard alone, use **←/→** to turn, **Page Up/Page Down** to tilt the camera, and **↑/↓** to move forward or backward. Settings offer drag-to-look instead of pointer capture. On touch devices, hold the directional pad and drag the scene with another finger to look around.
+**WASD** moves, hold **Shift** to sprint, and use the **mouse** to look. **E** interacts, **R** turns a pointed laboratory regulator without opening its panel, **J** opens the journal, **I** opens the inventory, and **Esc** pauses. To play with the keyboard alone, use **←/→** to turn, **Page Up/Page Down** to tilt the camera, and **↑/↓** to move forward or backward. Settings offer drag-to-look instead of pointer capture.
 
 Actions save progress to localStorage with a previous-revision backup. Continuing places you at a safe zone checkpoint, rather than your exact former position. Corrupt saves are repaired or recovered from backup. If storage is unavailable, the game remains playable for that session and warns that progress cannot be saved. Restarting requires confirmation and removes only ECHO's save and backup.
+
+The desktop check uses the primary pointer: only devices matching `(hover: none) and (pointer: coarse)` get the notice (see [Root.tsx](src/Root.tsx)), so computers with a touch screen keep the game. Touch support and the user agent are not used. The decision is made once per page load; reload after attaching a mouse or leaving tablet mode.
 
 ## Languages
 
@@ -77,7 +79,7 @@ Text lives in typed dictionaries under [src/i18n](src/i18n/): `es/` is the base 
 
 ## Performance profiles
 
-Automatic starts conservatively: Laptop on desktop controls, Low on touch controls. Laptop targets 60 FPS, caps the render target at 1.2 million pixels and preserves native resolution when that budget allows it. Mean/p95 frame times first reduce DPR; sustained pressure then reduces shadow refresh from 8 to 4/2 Hz and dust density. Recovery is slower, with a 12-second cooldown; shadow-map size and material presets remain fixed. Medium and High retain their visual budgets. Menus render at 30 FPS, inference at 10 FPS, and paused/hidden scenes stop.
+Automatic starts conservatively with the Laptop profile. Laptop targets 60 FPS, caps the render target at 1.2 million pixels and preserves native resolution when that budget allows it. Mean/p95 frame times first reduce DPR; sustained pressure then reduces shadow refresh from 8 to 4/2 Hz and dust density. Recovery is slower, with a 12-second cooldown; shadow-map size and material presets remain fixed. Medium and High retain their visual budgets. Menus render at 30 FPS, inference at 10 FPS, and paused/hidden scenes stop.
 
 Settings can switch between WebGL 2 and WebGPU, reloading at the saved checkpoint. Compare p95 and frame spikes on your own device; no automatic runtime benchmark or backend switch interrupts play. Rooms prepare shell/content in idle stages, upload textures in batches and warm shaders before entry. The performance panel reports FPS, mean/p95/peak frame interval, CPU submission time, draw calls and available memory APIs. See [scope, manual comparison and historical measurements](docs/PERFORMANCE.md). The [escape-room design and implementation](docs/ESCAPE_ROOM.md) describes parallel laboratory investigations, physical mirror controls, comparative evidence and human confirmation at the independent final console. Player timing and difficulty remain unverified by human playtesting.
 
@@ -113,7 +115,7 @@ flowchart LR
 
 | Boundary | Source |
 | --- | --- |
-| HUD, screens, terminal and modal controls | [App.tsx](src/App.tsx), [StoryPanels.tsx](src/StoryPanels.tsx), [Modal.tsx](src/Modal.tsx) |
+| HUD, screens, terminal and modal controls | [Root.tsx](src/Root.tsx), [DesktopOnly.tsx](src/DesktopOnly.tsx), [App.tsx](src/App.tsx), [StoryPanels.tsx](src/StoryPanels.tsx), [Modal.tsx](src/Modal.tsx) |
 | Rendering, visibility, movement and cinematics | [scene/](src/scene/) |
 | Pure rules, story, persistence, input and audio | [game/](src/game/) |
 | Capabilities, Worker lifecycle and action validation | [ai/](src/ai/) |
@@ -135,13 +137,13 @@ python tests/production_smoke.py http://127.0.0.1:4173/
 python tests/playthrough.py http://127.0.0.1:4173/
 ```
 
-The scripts pin the browser locale to `es-ES` because they select controls by their Spanish names. `python tests/i18n_ui.py http://127.0.0.1:5173/` checks language detection, the Settings choice and both languages in menus, panels and the scene, using a prepared state against the development server.
+The scripts pin the browser locale to `es-ES` because they select controls by their Spanish names. `python tests/i18n_ui.py http://127.0.0.1:5173/` checks language detection, the Settings choice, the phone notice and both languages in menus, panels and the scene, using a prepared state against the development server.
 
-The comparative evidence UI, keyboard focus, 390px layout, physical mirror/regulator raycasting and both final confirmations can also be checked against the development server with `python tests/escape_ui.py http://127.0.0.1:5173/`. This script explicitly places the camera and prepares coherent state fixtures; it is not a complete physical campaign, a physical-mobile test or real-inference evidence.
+The comparative evidence UI, keyboard focus, 390px layout, physical mirror/regulator raycasting and both final confirmations can also be checked against the development server with `python tests/escape_ui.py http://127.0.0.1:5173/`. This script explicitly places the camera and prepares coherent state fixtures; it is not a complete physical campaign or real-inference evidence. `python tests/compatibility.py` (development server) covers renderer fallback and the desktop-only notice under emulated phones, tablets and a touch-capable computer.
 
 Set `ECHO_TEST_AI=1` and `ECHO_ENDING=erase` before `playthrough.py` for an opt-in real-inference campaign, downloading the same model in an isolated test profile. Reports/profiles go to ignored `outputs/` and `work/`. GPU browser scripts are not claimed as GitHub-hosted CI coverage.
 
-Development validation included complete deterministic WebGL 2 and real-inference WebGPU campaigns in Chrome. Edge/Brave received startup/navigation smoke tests. Mobile checks used emulation; physical mobile devices, Safari/Firefox, extended memory sessions, human playtime/orientation and listening tests remain separate checks. R3F 9 emits an upstream `THREE.Clock` deprecation warning; it is documented rather than suppressed or hidden by an unrelated major upgrade.
+Development validation included complete deterministic WebGL 2 and real-inference WebGPU campaigns in Chrome. Edge/Brave received startup/navigation smoke tests. The desktop-only notice is checked with browser emulation; physical phones, tablets and touch-screen computers, Safari/Firefox, extended memory sessions, human playtime/orientation and listening tests remain separate checks. R3F 9 emits an upstream `THREE.Clock` deprecation warning; it is documented rather than suppressed or hidden by an unrelated major upgrade.
 
 ## Deployment and cost
 

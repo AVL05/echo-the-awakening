@@ -53,7 +53,8 @@ with sync_playwright() as p:
         page.screenshot(path=str(root/'outputs'/f'cinematic-{zone}-{tier}.png'))
     assert results[0]['dpr']<results[1]['dpr']<=results[2]['dpr']
     assert not results[0]['shadowEnabled'] and results[1]['shadowEnabled']
-    if zone=='containment':assert all(r['energyMaterials'] for r in results)
+    # The containment energy field belongs to the profiles with beams (medium and high).
+    if zone=='containment':assert [bool(r['energyMaterials']) for r in results]==[False,True,True],results
     assert not errors,errors
     report={'url':url,'zone':zone,'fixture':zone!='containment','viewport':[1440,900],'samplesPerProfile':150,'results':results,'errors':errors}
     label='webgpu' if results[0]['renderer']=='WebGPURenderer' else 'webgl'
