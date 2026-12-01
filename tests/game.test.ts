@@ -21,7 +21,7 @@ describe('closed puzzle loop', () => {
     expect(powered.power).toBe(true);
     const unlocked = executeCommand('unlock', powered).progress;
     expect(unlocked.door).toBe(true);
-    expect(objective(unlocked)).toBe('La esclusa exige equilibrio eléctrico y una autorización independiente');
+    expect(objective(unlocked)).toBe('Cruza la compuerta de Contención para entrar en el laboratorio');
     expect(executeCommand('unlock', unlocked).progress).toEqual(unlocked);
   });
   it('repairs corrupted or out-of-order saves', () => {
