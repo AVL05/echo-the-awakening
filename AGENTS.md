@@ -8,6 +8,7 @@ ECHO is a publicly playable, cinematic first-person browser game and an honest d
 - **Zero additional recurring cost:** no paid APIs, server inference, mandatory backend, new billing services, or credentials in the client.
 - **Playable without AI:** model download requires explicit consent; inability to use WebGPU, shader-f16, or the LLM must never block game completion.
 - **WebGPU-first, WebGL 2 fallback:** keep graphics and gameplay correct in both paths.
+- **Desktop only:** the game targets keyboard, mouse and a capable GPU; do not add touch controls. Devices matching `(hover: none) and (pointer: coarse)` (`src/Root.tsx`) get the Spanish notice without the 3D world or local AI, and `/behind-the-system` stays readable there. Never block computers because they also have a touch screen.
 - **Truthful demonstrations:** do not fake LLM inference or telemetry, advertise unsupported devices, or expose internal model reasoning.
 - **Maintain existing Cloudflare Pages project and URL:** https://echo-the-awakening.pages.dev/. Never create a replacement project or change DNS without explicit permission.
 - **Preserve user work:** no destructive resets, force pushes, generated-asset churn, unrelated refactors, or upgrades solely to silence non-breaking warnings.
@@ -33,7 +34,7 @@ Check the implementation before assuming additional modules or APIs exist.
    - `npm run build`
    - `npm run check:release`
    Note: `npm run build` also performs pre/post-build checks; don't claim tests passed unless they were actually run.
-5. For visible/gameplay changes, verify the real browser flow where available; distinguish headless/emulation from physical GPU, browser, or mobile testing.
+5. For visible/gameplay changes, verify the real browser flow where available; distinguish headless/emulation from physical GPU, browser, or device testing.
 6. End with a concise report: changed files, user-visible result, commands and outcomes, unverified aspects, and risks.
 
 ## Security, data and licensing

@@ -17,9 +17,8 @@ with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-webgpu'])
     browser_version=browser.version
     gpu=None
-    for zone in ['intro','containment','lab','core','mobile']:
-        mobile=zone=='mobile'
-        context=browser.new_context(viewport={'width':390 if mobile else 1440,'height':844 if mobile else 900},device_scale_factor=1,is_mobile=mobile,has_touch=mobile,reduced_motion='reduce')
+    for zone in ['intro','containment','lab','core']:
+        context=browser.new_context(viewport={'width':1440,'height':900},device_scale_factor=1,reduced_motion='reduce')
         page=context.new_page();errors=[];warnings=[]
         page.add_init_script(instrument)
         page.on('pageerror',lambda e:errors.append(str(e)))
@@ -34,15 +33,12 @@ with sync_playwright() as p:
         if gpu is None:
             gpu=page.evaluate("async()=>{const a=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});return {vendor:a?.info?.vendor,architecture:a?.info?.architecture,f16:a?.features.has('shader-f16')}}")
         ready=page.evaluate('performance.now()')
-        if zone in ['intro','mobile']:
+        if zone=='intro':
             page.screenshot(path=str(target/f'{zone}.png'))
             styles=page.evaluate("""()=>Object.fromEntries(['.intro-copy','.intro-controls','.start-button','.system-entry'].map(s=>{const e=document.querySelector(s),c=getComputedStyle(e),r=e.getBoundingClientRect();return[s,{font:c.fontSize,color:c.color,top:r.top,bottom:r.bottom}]}))""")
             styles['boot']=page.evaluate("()=>({readyMs:releaseQA.readyMs,jsBytes:performance.getEntriesByType('resource').filter(r=>/\\.js($|\\?)/.test(r.name)).reduce((sum,r)=>sum+r.decodedBodySize,0)})")
-            if zone=='intro':
-                page.get_by_role('button',name='Behind the System',exact=False).click();expect(page.locator('.architecture-node')).to_have_count(8)
-                page.screenshot(path=str(target/'system.png'))
-            else:
-                start.tap();page.screenshot(path=str(target/'mobile-playing.png'))
+            page.get_by_role('button',name='Behind the System',exact=False).click();expect(page.locator('.architecture-node')).to_have_count(8)
+            page.screenshot(path=str(target/'system.png'))
         else:
             page.get_by_role('button',name='Ajustes y controles').click();page.get_by_label('Control de cámara').select_option('drag');page.get_by_label('Calidad gráfica').select_option('medium');page.get_by_role('button',name='Volver',exact=True).click();start.click()
             tree=ast.parse((root/'tests'/'playthrough.py').read_text(encoding='utf-8'));node=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='bind_runtime')

@@ -69,6 +69,7 @@ with sync_playwright() as p:
     page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base+'/behind-the-system?renderer=webgl',wait_until='networkidle')
     expect(page.get_by_role('dialog',name='Behind the System')).to_be_visible(timeout=20000)
+    assert page.locator('canvas').count()==0
     assert page.locator('dialog').evaluate('(d)=>d.scrollWidth<=d.clientWidth+1')
     for label in ['Eventos reales','Rendimiento','Privacidad y licencias','Decisiones','Arquitectura']:
         page.get_by_role('tab',name=label,exact=True).tap()
@@ -78,7 +79,8 @@ with sync_playwright() as p:
         page.keyboard.press('Tab');assert page.locator('dialog').evaluate('(d)=>d.contains(document.activeElement)')
     page.screenshot(path=str(root/'outputs'/'release-system-mobile.png'))
     page.keyboard.press('Escape');expect(page.get_by_role('dialog')).to_have_count(0)
-    results.append({'case':'mobile-direct-technical-route-focus-trap-no-overflow','status':'PASS'})
+    expect(page.get_by_role('heading',name='Necesitas un ordenador para jugar.')).to_be_visible()
+    results.append({'case':'mobile-direct-technical-route-without-game-focus-trap-no-overflow','status':'PASS'})
     context.close()
 
     context=browser.new_context()

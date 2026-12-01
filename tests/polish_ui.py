@@ -1,4 +1,4 @@
-"""Compiled UI, audio lifecycle and explicit onboarding/mobile fixtures; no model download."""
+"""Compiled UI, audio lifecycle and explicit onboarding/narrow-window fixtures; no model download."""
 import os,sys,json,ast
 from pathlib import Path
 root=Path(__file__).resolve().parent.parent
@@ -56,22 +56,19 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Reanudar experiencia').click();page.wait_for_function("()=>qaAudioContexts[0].state==='running'")
     checks.append('onboarding after two interactions, AI consent/requisites, Web Audio mute/pause/resume')
     page.close()
-    context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce')
+    context=browser.new_context(viewport={'width':700,'height':800},reduced_motion='reduce')
     page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base,wait_until='networkidle');expect(page.get_by_role('button',name='START EXPERIENCE')).to_be_enabled(timeout=30000)
-    page.get_by_role('button',name='START EXPERIENCE').tap();bind_runtime()
-    message=page.locator('.echo-message').bounding_box();journal=page.locator('.journal-access').bounding_box()
-    assert message['y']+message['height']<=journal['y'],(message,journal)
-    expect(page.locator('.touch-interact')).to_be_disabled()
+    page.get_by_role('button',name='Ajustes y controles').click();page.get_by_label('Control de cámara').select_option('drag');page.get_by_role('button',name='Volver',exact=True).click()
+    page.get_by_role('button',name='START EXPERIENCE').click();bind_runtime()
     page.evaluate("()=>{qaScene.getState().setFrameloop('never');qaGame.setState({target:'cell'})}")
     expect(page.get_by_label('Guía de primeros pasos')).to_have_count(0)
-    expect(page.locator('.touch-interact')).to_be_enabled()
     prompt=page.locator('.interact-prompt').bounding_box();message=page.locator('.echo-message').bounding_box()
     assert prompt['y']+prompt['height']<=message['y'],(prompt,message)
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     page.evaluate("qaGame.setState({phase:'terminal',activeTerminal:'containment'})")
     expect(page.get_by_role('button',name='Autorizar compuerta de salida')).to_be_in_viewport()
-    checks.append('390px mobile message/journal/prompt separation and contextual interaction; controlled target fixture')
+    checks.append('narrow desktop window message/prompt separation and contextual interaction; controlled target fixture')
     context.close();browser.close()
 assert not errors,errors
 (root/'outputs'/'POLISH-UI.json').write_text(json.dumps({'url':base,'status':'PASS','checks':checks,'errors':errors,'externalBeforeConsent':external,'audioScope':'Web Audio graph/state checks; no claim of listening on physical hardware'},ensure_ascii=False,indent=2),encoding='utf-8')

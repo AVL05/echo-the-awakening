@@ -130,7 +130,7 @@ export function reflectionEnvironment() {
 }
 
 export function labelTexture(text: string, color = '#b4c3bd', width = 1024) {
-  const canvas = document.createElement('canvas'); canvas.width = matchMedia('(pointer: coarse)').matches ? Math.min(512, width) : width; canvas.height = canvas.width / 4;
+  const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = canvas.width / 4;
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = color; const base = canvas.height * 140 / 256; ctx.font = `600 ${base}px Bahnschrift, sans-serif`;
   const size = Math.min(base, base * (canvas.width - 32) / Math.max(ctx.measureText(text).width, 1));
