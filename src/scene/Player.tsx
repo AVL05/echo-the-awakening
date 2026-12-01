@@ -45,7 +45,6 @@ export default function Player() {
     let dragPointer: number | null = null, lastX = 0, lastY = 0;
     const clear = () => {
       controls.keys.clear();
-      controls.touch.clear();
       velocity.current.set(0, 0, 0);
       if (dragPointer !== null && gl.domElement.hasPointerCapture(dragPointer)) gl.domElement.releasePointerCapture(dragPointer);
       dragPointer = null;
@@ -164,7 +163,6 @@ export default function Player() {
     rotation.set(viewPitch.current, viewYaw.current, 0); camera.quaternion.setFromEuler(rotation);
     let x = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
     let z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
-    for (const [touchX, touchZ] of controls.touch.values()) { x += touchX; z += touchZ; }
     const length = Math.hypot(x, z);
     if (length > 1) { x /= length; z /= length; }
     const sprinting = k.has('ShiftLeft') || k.has('ShiftRight');

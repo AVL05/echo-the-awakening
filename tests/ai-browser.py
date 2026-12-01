@@ -5,6 +5,7 @@ root=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(root/'work'/'python'))
 from playwright.sync_api import sync_playwright,expect
 sys.stdout.reconfigure(encoding='utf-8')
+for folder in ('work/temp','outputs'):(root/folder).mkdir(parents=True,exist_ok=True)
 os.environ['TEMP']=os.environ['TMP']=str(root/'work'/'temp')
 with sync_playwright() as p:
     browser=p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),channel='chrome',headless=True,viewport={'width':1440,'height':960},args=['--enable-unsafe-webgpu'])
@@ -18,7 +19,9 @@ with sync_playwright() as p:
     page.evaluate('''async()=>{
       const url=performance.getEntriesByType('resource').find(e=>new URL(e.name).pathname==='/src/game/store.ts').name;
       window.testGame=(await import(url)).useGame;
-      testGame.setState({phase:'terminal',progress:{...testGame.getState().progress,cell:true,installed:true,power:true,door:false,complete:false}});
+      const p=testGame.getState().progress;
+      testGame.setState({phase:'terminal',progress:{...p,cell:true,installed:true,power:true,door:false,complete:false,
+        story:{...p.story,escape:{...p.story.escape,inventory:['badge'],locker:true,cellDocked:true,fuseInstalled:true,powerRouted:true}}}});
     }''')
     expect(page.get_by_role('dialog',name='Terminal ECHO')).to_be_visible()
     page.get_by_role('button',name='Descargar y activar IA local').click()

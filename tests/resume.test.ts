@@ -8,7 +8,6 @@ beforeEach(() => {
   const data = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });
-  vi.stubGlobal('matchMedia', () => ({ matches: false }));
   vi.stubGlobal('document', { querySelector: () => ({ requestPointerLock: lock }) });
   useGame.getState().reset(); useGame.setState({ phase: 'paused', inputMode: 'mouse', cinematic: null, contextLost: false });
   lock.mockReset(); lock.mockResolvedValue(undefined);

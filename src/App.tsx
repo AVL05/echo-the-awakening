@@ -1,10 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { adjustRegulator, interact, resume, openPanel, targetLabel, openTechnical, closeTechnical } from './game/actions';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { adjustRegulator, interact, resume, openPanel, targetLabel, openTechnical } from './game/actions';
 import { chime, pauseAudio, setMuted, setReactorAudio, wakeAudio } from './game/audio';
 import { echoCommands } from './game/commands';
 import { objective, type Command } from './game/progress';
 import { useGame, type Quality } from './game/store';
-import { controls } from './game/input';
 import AiTerminal from './ai/AiTerminal';
 import Modal from './Modal';
 import RuntimeMetrics from './RuntimeMetrics';
@@ -16,9 +15,9 @@ import { QUALITY_LABELS } from './game/graphics';
 import EscapePanels from './EscapePanels';
 import NarrativeEvents from './NarrativeEvents';
 import { inventory, solvedPuzzles } from './game/escape';
+import TechnicalPanel, { useTechnicalRoute } from './TechnicalPanel';
 
 const World = lazy(() => import('./scene/World'));
-const BehindSystem = lazy(() => import('./BehindSystem'));
 
 function Icon({ name }: { name: 'sound' | 'mute' | 'settings' | 'arrow' | 'pause' }) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
@@ -31,7 +30,7 @@ function Settings() {
   const panel = useTelemetry(s => s.panel);
   return <div className="settings-fields">
     <label>Calidad gráfica <select value={quality} onChange={e => {
-      const quality = e.target.value as Quality; set({ quality, resolutionScale: 1, performanceLevel: 0, tier: quality === 'auto' ? matchMedia('(pointer: coarse)').matches ? 'low' : 'laptop' : quality });
+      const quality = e.target.value as Quality; set({ quality, resolutionScale: 1, performanceLevel: 0, tier: quality === 'auto' ? 'laptop' : quality });
     }}><option value="auto">Automático · Priorizar fluidez</option><option value="laptop">PORTÁTIL · Fluidez y memoria</option><option value="low">Bajo · Rendimiento</option><option value="medium">Medio · Equilibrado</option><option value="high">Alto · Cinematográfico</option></select></label>
     <label className="metrics-toggle"><input type="checkbox" checked={effects} onChange={e => set({ effects: e.target.checked })} /> Efectos atmosféricos avanzados (perfiles Medio y Alto)</label>
     <p className="fineprint">Automático y Portátil buscan 60 FPS y ajustan resolución, frecuencia de sombras y polvo con recuperación lenta. Medio y Alto conservan su detalle.</p>
@@ -47,7 +46,6 @@ function Settings() {
     <label className="metrics-toggle"><input type="checkbox" checked={panel} onChange={e => useTelemetry.setState({ panel: e.target.checked })} /> Mostrar métricas reales durante el juego</label>
     <p className="fineprint">WASD para caminar · Mayús para correr · Ratón para mirar · E para interactuar · R para girar un regulador señalado · J para consultar el registro · I para inventario · Esc para pausar.</p>
     <p className="fineprint">Solo con teclado: ← y → para girar, Re Pág y Av Pág para mirar arriba y abajo, ↑ y ↓ para avanzar y retroceder.</p>
-    <p className="fineprint">En pantalla táctil, mantén pulsada la cruceta y arrastra la escena con otro dedo para mirar.</p>
   </div>;
 }
 
@@ -116,32 +114,13 @@ function SystemCue() {
   return <div className={`system-cue ${cue}`} key={cue} role="status"><span>{text[0]}</span><strong>{text[1]}</strong><i /></div>;
 }
 
-function TouchControls() {
-  const phase = useGame(s => s.phase);
-  const target = useGame(s => s.target);
-  if (phase !== 'playing') return null;
-  const release = (e: PointerEvent<HTMLButtonElement>) => { controls.touch.delete(e.pointerId); };
-  return <div className="touch-controls">
-    <div className="dpad" aria-label="Movimiento">
-      {([['↑', 0, -1, 'Avanzar'], ['←', -1, 0, 'Izquierda'], ['↓', 0, 1, 'Retroceder'], ['→', 1, 0, 'Derecha']] as const).map(([label, x, z, name]) =>
-        <button key={name} aria-label={name} onPointerDown={e => {
-          if (e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          controls.touch.set(e.pointerId, [x, z]);
-        }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>)}
-    </div>
-    <button className="touch-interact" disabled={!target} onClick={() => void interact()}>E<span>{target ? 'Interactuar' : 'Apunta cerca'}</span></button>
-  </div>;
-}
-
 function FirstSteps() {
   const hasBadge = useGame(s => s.progress.story.escape.inventory.includes('badge'));
   const phase = useGame(s => s.phase);
   const target = useGame(s => s.target);
   const [dismissed, setDismissed] = useState(false);
   if (dismissed || hasBadge || target || phase !== 'playing') return null;
-  const touch = matchMedia('(pointer: coarse)').matches;
-  return <aside className="first-steps" aria-label="Guía de primeros pasos"><span>PRIMEROS PASOS</span><strong>Revisa el área donde despertaste.</strong><p>{touch ? 'Cruceta para caminar. Arrastra para mirar. Apunta y pulsa Interactuar.' : 'WASD para caminar. Ratón para mirar. Apunta y pulsa E. Consulta el registro con J si necesitas una pista.'}</p><button onClick={() => setDismissed(true)}>Entendido</button></aside>;
+  return <aside className="first-steps" aria-label="Guía de primeros pasos"><span>PRIMEROS PASOS</span><strong>Revisa el área donde despertaste.</strong><p>WASD para caminar. Ratón para mirar. Apunta y pulsa E. Consulta el registro con J si necesitas una pista.</p><button onClick={() => setDismissed(true)}>Entendido</button></aside>;
 }
 
 function MetricsOverlay() {
@@ -152,7 +131,7 @@ function MetricsOverlay() {
 
 export default function App() {
   const s = useGame();
-  useEffect(() => { if (location.pathname.replace(/\/$/, '') === '/behind-the-system') openTechnical(); }, []);
+  useTechnicalRoute();
   const [settings, setSettings] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const intro = s.phase === 'intro';
@@ -214,7 +193,6 @@ export default function App() {
         <aside className="inventory-indicator" aria-label="Estado de la celda"><span className={s.progress.cell ? 'inventory-cell acquired' : 'inventory-cell'} aria-hidden="true"><i /><i /><i /></span><div><small>CELDA DE ARRANQUE</small><strong>{s.progress.power ? 'CONECTADA AL NÚCLEO' : s.progress.installed ? 'INSTALADA · SIN ALIMENTACIÓN' : s.progress.cell ? 'UNIDAD RECUPERADA' : 'BUSCANDO UNIDAD'}</strong></div></aside>
       </>}
       {s.saveFailed && <p className="save-warning" role="status">Guardado local no disponible. Mantén esta pestaña abierta para conservar el progreso.</p>}
-      <TouchControls />
     </>}
 
     <footer className="footer"><span><span className="status-dot" /> {intro ? 'SISTEMAS EN ESPERA' : s.progress.power ? 'RED PRINCIPAL ESTABLE' : 'RED AUXILIAR ACTIVA'}</span><span className="footer-center">{intro ? 'USA AURICULARES PARA UNA MEJOR EXPERIENCIA' : 'LAZARUS / INSTALACIÓN DE INVESTIGACIÓN / NIVEL −07'}</span><span>{s.backend} <i /> {s.quality === 'auto' && 'AUTO / '}{QUALITY_LABELS[s.tier].toUpperCase()}</span></footer>
@@ -231,7 +209,7 @@ export default function App() {
     </Modal>}
     {['document', 'journal', 'valve'].includes(s.phase) && <NarrativePanels />}
     {(s.phase === 'mechanism' || s.phase === 'inventory') && <EscapePanels />}
-    {s.phase === 'technical' && <LoadBoundary><Suspense fallback={<Modal label="Behind the System" onEscape={closeTechnical}><p role="status">Cargando el apartado técnico…</p><button onClick={closeTechnical}>Volver</button></Modal>}><BehindSystem /></Suspense></LoadBoundary>}
+    {s.phase === 'technical' && <TechnicalPanel />}
     {s.phase === 'cinematic' && s.cinematic && <section className="cinematic-caption" aria-live="polite"><span className="eyebrow">{CINEMA_TEXT[s.cinematic][0]}</span><h2>{CINEMA_TEXT[s.cinematic][1]}</h2><p>{CINEMA_TEXT[s.cinematic][2]}</p><button className="text-button" onClick={() => s.set({ skipCinematic: true })}>Omitir secuencia</button></section>}
     {completed && <Ending />}
     <LoadingStatus />

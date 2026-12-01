@@ -145,7 +145,6 @@ select { color: var(--ink); background: #18272b; border: 1px solid #8fa8a650; pa
 .graphics-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-m); background: #0b1318; z-index: 8; padding: var(--space-xl); text-align: center; }
 .graphics-error p { max-width: 450px; color: var(--ink-2); line-height: 1.8; font-size: var(--step--1); }
 .graphics-error button { border: 1px solid var(--accent); padding: var(--space-s); }
-.touch-controls { display: none; }
 .ai-terminal { border-bottom: 1px solid #759e8f45; padding-block: var(--space-m); }
 .ai-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-xs); font-size: .58rem; color: var(--ink-2); letter-spacing: .08em; margin-bottom: var(--space-s); }
 .ai-heading b { font-size: .5rem; color: var(--cyan); font-weight: 400; }
@@ -245,18 +244,6 @@ select { color: var(--ink); background: #18272b; border: 1px solid #8fa8a650; pa
   .system-cue strong { font-size: 23px; }
   .title-rule span { font-size: .4rem; left: 54px; }
   .save-warning { top: 190px; right: var(--space-m); }
-}
-@media (pointer: coarse) {
-  .experience { min-height: 560px; }
-  .touch-controls { display: flex; position: absolute; bottom: 80px; left: var(--space-m); right: var(--space-m); align-items: flex-end; justify-content: space-between; pointer-events: none; }
-  .touch-controls button { pointer-events: auto; width: 48px; height: 48px; border: 1px solid #9ac6b05c; background: #13232bcc; color: #dce6dc; touch-action: none; font-size: 19px; }
-  .dpad { display: grid; grid-template-columns: repeat(3, 48px); gap: var(--space-3xs); }
-  .dpad > button:first-child { grid-column: 2; }
-  .dpad > button:nth-child(2) { grid-column: 1; }
-  .touch-controls .touch-interact { width: 72px; height: 72px; }
-  .touch-interact > span { display: block; font-size: .45rem; margin-top: var(--space-2xs); }
-  .echo-message { bottom: 210px; }
-  .intro-controls { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -434,12 +421,6 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
   .engineering-decisions article { grid-template-columns: 1fr; gap: 10px; }
   .ai-brief { padding: 16px; }
 }
-@media (pointer: coarse) {
-  .echo-message { bottom: 245px; }
-  .experience .journal-access { bottom: 195px; }
-  .interact-prompt { top: calc(50% + 2px); min-height: 44px; padding: 8px 12px; max-width: calc(100% - 32px); white-space: normal; font-size: 11px; }
-  .touch-controls button:disabled { cursor: default; opacity: .45; }
-}
 @media (max-width: 700px) {
   .behind-dialog { padding: 22px 18px; }
   .behind-heading p { font-size: 11px; }
@@ -523,3 +504,16 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
   .narrative-line p { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .event-shade { display: none; } }
+
+.desktop-only { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: var(--space-xl); padding: var(--space-m); background: radial-gradient(ellipse at 50% 0%, #17323580, transparent 65%), var(--base); }
+.desktop-only > .wordmark { align-self: flex-start; }
+.desktop-only > section { width: 100%; max-width: 520px; margin-block: auto; }
+.desktop-only h1 { font: 400 clamp(30px, 8vw, 46px)/1.2 var(--font-display); margin-block: var(--space-s) var(--space-m); text-wrap: balance; }
+.desktop-only p { font-size: var(--step--1); line-height: 1.8; color: var(--ink-2); }
+.desktop-only .eyebrow { color: var(--accent); font-size: .6rem; }
+.desktop-only ul { list-style: none; padding: 0; margin-block: var(--space-l); }
+.desktop-only li { border-top: 1px solid var(--line); padding-block: var(--space-s); font-size: var(--step--1); line-height: 1.7; color: var(--ink-2); }
+.desktop-only li strong { display: block; color: var(--cyan); font: 500 var(--step-1)/1.5 var(--font-display); }
+.desktop-only b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.desktop-only .primary-button { flex-wrap: wrap; gap: var(--space-2xs); text-align: left; margin-top: var(--space-l); }
+.desktop-only .primary-button span { color: var(--ink-3); }
