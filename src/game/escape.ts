@@ -93,6 +93,7 @@ const HINTS: Record<HintStage, [string, string, string]> = {
   continuity: ['Una promesa no basta: el control independiente junto a la salida decide qué sistema seguirá conectado.', 'Lee el informe de ética y responde a ECHO. La salida debe alimentarse siempre desde el auxiliar.', 'Conservar exige archivo auxiliar y custodia humana; borrar exige archivo apagado y autoridad aislada. Después revisa y confirma las consecuencias en ese mando o en el terminal.'],
 };
 export function escapeHint(p: Progress, stage = escapeStage(p)): string {
+  if (stage === 'power' && p.story.escape.powerRouted && !p.power) return 'La alimentación está desconectada. Las líneas siguen validadas: vuelve a energizar desde el distribuidor del ala derecha.';
   if (stage === 'power' && p.power && !p.door) return 'El distribuidor ya tiene energía. El cierre sigue bajo autorización de ECHO; consulta su terminal junto al reactor.';
   if (stage === 'continuity' && p.story.escape.finalRoute !== 'none') return 'El circuito está preparado, pero aún no se ha ejecutado. Revisa sus consecuencias y usa la confirmación humana del mando independiente o del terminal. Puedes reconfigurarlo antes de confirmar.';
   return HINTS[stage][p.story.escape.hints[stage] ?? 0];
@@ -107,13 +108,17 @@ export function requestEscapeHint(p: Progress, context = '') {
 }
 export function escapeObjective(p: Progress): string {
   const e = p.story.escape;
-  if (!e.locker) return 'Averigua quién eres y cómo recuperar el arranque de emergencia';
-  if (!p.cell) return 'El cierre está abierto. Recupera el equipo de arranque';
-  if (!p.power) return 'Devuelve energía a los servicios de emergencia';
-  if (!p.door) return 'Hay energía, pero el cierre sigue activo. Investiga quién lo controla';
+  if (!e.locker) return e.inventory.includes('badge')
+    ? 'Consulta la pista de tu credencial en el inventario y busca el cierre de arranque'
+    : 'Averigua quién eres y cómo recuperar el arranque de emergencia';
+  if (!p.cell) return 'Recupera la celda de arranque del pedestal';
+  if (!p.power) return 'Restablece el suministro en el distribuidor del ala derecha';
+  if (!p.door) return 'Pide a ECHO que autorice la compuerta desde su terminal';
+  if (p.story.zone === 'containment' && !p.story.seenLab) return 'Cruza la compuerta de Contención para entrar en el laboratorio';
   if (!p.story.labSolved && !e.opticsSolved) return 'La esclusa exige equilibrio eléctrico y una autorización independiente';
   if (!p.story.labSolved) return 'La custodia está verificada. Estabiliza el suministro del laboratorio';
   if (!e.opticsSolved) return 'El suministro es estable. Consigue una autorización independiente';
+  if (p.story.zone === 'lab' && !p.story.seenCore) return 'Cruza la esclusa del laboratorio para entrar en el núcleo';
   if (!e.waferRead) return 'Contrasta el archivo con una fuente ajena a ECHO';
   if (!p.story.archiveVerified) return 'Reconstruye qué ocurrió y comprueba la versión de ECHO';
   if (!p.story.documents.includes('consent')) return 'Investiga qué implicaría conservar o destruir las memorias';
@@ -167,7 +172,8 @@ export function escapeAction(name: EscapeOperation, value: string, p: Progress) 
   }
   if (name === 'power') {
     if (p.story.zone !== 'containment' || !e.cellDocked || !e.fuseInstalled) return result(false, 'Instala primero la celda y el fusible en este distribuidor.');
-    if (e.powerRouted) return result(true, 'El circuito de arranque ya está protegido.');
+    if (e.powerRouted) return p.power ? result(true, 'El circuito de arranque ya está protegido.')
+      : result(true, 'Suministro reconectado. Vida y refrigeración vuelven a estar estables.', { ...p, installed: true, power: true });
     if (!/^[01]{3}$/.test(value)) return result(false, 'Configuración de líneas inválida.');
     if (value !== '101') return wrong(value[1] === '1' ? 'Sobrecarga en el bus de archivo. El fusible conserva el circuito anterior.' : 'Servicios de emergencia incompletos. El arranque no puede sostenerse.');
     return result(true, 'Vida y refrigeración estables. ECHO vuelve a responder. La línea del archivo sigue aislada.', { ...updateEscape(p, { powerRouted: true }), installed: true, power: true });

@@ -50,6 +50,6 @@ export function objective(p: Progress): string {
 
 export function checkpointMessage(p: Progress): string {
   if (p.story.protocol === 'erase') return 'Archivo eliminado. ECHO está aislada. La salida auxiliar permanece operativa.';
-  if (!p.cell) return '¿Puedes oírme? No recuerdas tu nombre. La puerta está sellada. ECHO: «Busca tu credencial. Yo me encargaré de lo demás». ';
+  if (!p.cell && !p.story.escape.inventory.includes('badge')) return '¿Puedes oírme? No recuerdas tu nombre. La puerta está sellada. ECHO: «Busca tu credencial. Yo me encargaré de lo demás». ';
   return `Enlace recuperado. ${objective(p)}. El registro conserva tus descubrimientos.`;
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adjustSupply, interact, runEscapeAction, targetLabel } from '../src/game/actions';
-import { escapeAction } from '../src/game/escape';
+import { escapeAction, escapeHint } from '../src/game/escape';
+import { applyAction } from '../src/ai/actions';
 import { restoreSave } from '../src/game/progress';
 import { useGame } from '../src/game/store';
 import { canMove } from '../src/game/world';
@@ -61,6 +62,20 @@ describe('diegetic supply controls', () => {
     expect(targetLabel('supply-start')).toBe('Red estable · arranque validado');
     useGame.setState({ target: 'supply:0' }); expect(adjustSupply(0)).toBe(false);
     expect(useGame.getState().powerLines).toBe('101');
+  });
+  it('restores a disconnected supply from the distributor after it was routed', async () => {
+    prepareRelay(); useGame.setState({ target: 'supply-start', powerLines: '101' });
+    await interact();
+    const off = applyAction({ name: 'deactivate', target: 'reactor', source: 'none', destination: 'none' }, useGame.getState().progress);
+    expect(off.ok).toBe(true);
+    useGame.getState().save(off.progress);
+    expect(targetLabel('supply-start')).toBe('Reconectar el suministro');
+    expect(escapeHint(off.progress, 'power')).toContain('distribuidor');
+    expect(escapeHint(off.progress, 'power')).toContain('desconectada');
+    useGame.setState({ phase: 'playing', target: 'supply-start' });
+    await interact();
+    expect(useGame.getState().progress.power).toBe(true);
+    expect(useGame.getState().progress.story.stats.mistakes).toBe(0);
   });
   it('validates through the physical start control and clears drafts on reset', async () => {
     prepareRelay(); useGame.setState({ target: 'supply-start', powerLines: '101' });

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { adjustRegulator, interact, resume, openPanel, targetLabel, openTechnical, closeTechnical } from './game/actions';
 import { chime, pauseAudio, setMuted, setReactorAudio, wakeAudio } from './game/audio';
 import { echoCommands } from './game/commands';
@@ -45,8 +45,9 @@ function Settings() {
       <option value="mouse">Capturar ratón</option><option value="drag">Arrastrar para mirar</option>
     </select></label>
     <label className="metrics-toggle"><input type="checkbox" checked={panel} onChange={e => useTelemetry.setState({ panel: e.target.checked })} /> Mostrar métricas reales durante el juego</label>
-    <p className="fineprint">WASD para caminar · Ratón para mirar · E para interactuar · R para girar un regulador señalado · J para consultar el registro · I para inventario · Esc para pausar. También puedes mirar con ← → y avanzar con ↑ ↓.</p>
-    <p className="fineprint">En pantalla táctil, usa la cruceta y arrastra la escena para mirar.</p>
+    <p className="fineprint">WASD para caminar · Mayús para correr · Ratón para mirar · E para interactuar · R para girar un regulador señalado · J para consultar el registro · I para inventario · Esc para pausar.</p>
+    <p className="fineprint">Solo con teclado: ← y → para girar, Re Pág y Av Pág para mirar arriba y abajo, ↑ y ↓ para avanzar y retroceder.</p>
+    <p className="fineprint">En pantalla táctil, mantén pulsada la cruceta y arrastra la escena con otro dedo para mirar.</p>
   </div>;
 }
 
@@ -119,23 +120,28 @@ function TouchControls() {
   const phase = useGame(s => s.phase);
   const target = useGame(s => s.target);
   if (phase !== 'playing') return null;
+  const release = (e: PointerEvent<HTMLButtonElement>) => { controls.touch.delete(e.pointerId); };
   return <div className="touch-controls">
     <div className="dpad" aria-label="Movimiento">
-      {([['↑', 0, -1, 'Avanzar'], ['←', -1, 0, 'Izquierda'], ['↓', 0, 1, 'Retroceder'], ['→', 1, 0, 'Derecha']] as const).map(([label, x, z, name]) => <button key={name} aria-label={name} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); controls.touch = [x, z]; }} onPointerUp={() => { controls.touch = [0, 0]; }} onPointerCancel={() => { controls.touch = [0, 0]; }}>{label}</button>)}
+      {([['↑', 0, -1, 'Avanzar'], ['←', -1, 0, 'Izquierda'], ['↓', 0, 1, 'Retroceder'], ['→', 1, 0, 'Derecha']] as const).map(([label, x, z, name]) =>
+        <button key={name} aria-label={name} onPointerDown={e => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          controls.touch.set(e.pointerId, [x, z]);
+        }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</button>)}
     </div>
     <button className="touch-interact" disabled={!target} onClick={() => void interact()}>E<span>{target ? 'Interactuar' : 'Apunta cerca'}</span></button>
   </div>;
 }
 
 function FirstSteps() {
-  const progress = useGame(s => s.progress);
+  const hasBadge = useGame(s => s.progress.story.escape.inventory.includes('badge'));
   const phase = useGame(s => s.phase);
   const target = useGame(s => s.target);
   const [dismissed, setDismissed] = useState(false);
-  if (dismissed || progress.door || target || phase !== 'playing') return null;
+  if (dismissed || hasBadge || target || phase !== 'playing') return null;
   const touch = matchMedia('(pointer: coarse)').matches;
-  const step = 'Explora, examina y compara lo que encuentres.';
-  return <aside className="first-steps" aria-label="Guía de primeros pasos"><span>PRIMEROS PASOS</span><strong>{step}</strong><p>{touch ? 'Cruceta para caminar. Arrastra para mirar. Apunta y pulsa Interactuar.' : 'WASD para caminar. Ratón para mirar; también puedes arrastrar desde ajustes. Apunta y pulsa E. El registro guarda tus pistas.'}</p><button onClick={() => setDismissed(true)}>Entendido</button></aside>;
+  return <aside className="first-steps" aria-label="Guía de primeros pasos"><span>PRIMEROS PASOS</span><strong>Revisa el área donde despertaste.</strong><p>{touch ? 'Cruceta para caminar. Arrastra para mirar. Apunta y pulsa Interactuar.' : 'WASD para caminar. Ratón para mirar. Apunta y pulsa E. Consulta el registro con J si necesitas una pista.'}</p><button onClick={() => setDismissed(true)}>Entendido</button></aside>;
 }
 
 function MetricsOverlay() {
@@ -204,7 +210,7 @@ export default function App() {
         {s.target && <div className="world-interactions"><button className="interact-prompt" onClick={() => void interact()}><kbd>E</kbd>{targetLabel(s.target)}</button>{s.target.startsWith('valve:') && !s.progress.story.labSolved && <button className="quick-adjust" onClick={() => { const i = Number(s.target!.at(-1)); adjustRegulator(i, (s.progress.story.dials[i] + 1) % 5); }}><kbd>R</kbd> Girar · lectura {s.progress.story.dials[Number(s.target.at(-1))]}</button>}</div>}
         <section className="echo-message" aria-label="Mensaje ECHO"><div><span className="echo-mark">◇</span><span>ECHO <small>CANAL AUXILIAR</small></span><i /><i /><i /><i /><i /></div><p aria-live="polite">{s.message}</p></section>
         <div className="journal-access"><button onClick={() => openPanel('journal')}><kbd>J</kbd> Registro · {s.progress.story.documents.length} / 7</button><button onClick={() => openPanel('inventory')}><kbd>I</kbd> Inventario · {inventory(s.progress).length}</button></div>
-        <div className="game-controls"><kbd>WASD</kbd> MOVERSE <kbd>E</kbd> INTERACTUAR <kbd>ESC</kbd> PAUSA</div>
+        <div className="game-controls"><kbd>WASD</kbd> MOVERSE <kbd>MAYÚS</kbd> CORRER <kbd>E</kbd> INTERACTUAR <kbd>ESC</kbd> PAUSA</div>
         <aside className="inventory-indicator" aria-label="Estado de la celda"><span className={s.progress.cell ? 'inventory-cell acquired' : 'inventory-cell'} aria-hidden="true"><i /><i /><i /></span><div><small>CELDA DE ARRANQUE</small><strong>{s.progress.power ? 'CONECTADA AL NÚCLEO' : s.progress.installed ? 'INSTALADA · SIN ALIMENTACIÓN' : s.progress.cell ? 'UNIDAD RECUPERADA' : 'BUSCANDO UNIDAD'}</strong></div></aside>
       </>}
       {s.saveFailed && <p className="save-warning" role="status">Guardado local no disponible. Mantén esta pestaña abierta para conservar el progreso.</p>}

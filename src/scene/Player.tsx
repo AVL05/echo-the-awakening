@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Euler, Mesh, Raycaster, Vector2, Vector3, type Intersection } from 'three';
-import { adjustRegulator, interact, openPanel } from '../game/actions';
+import { adjustRegulator, capturePointer, interact, openPanel } from '../game/actions';
 import { useGame, type Target } from '../game/store';
 import { canMove, INTERACT_DISTANCE, SPAWN } from '../game/world';
 import { damp } from '../game/graphics';
 import { interactionObjects } from './visibility';
 import { schedulePreparation } from './preparation';
 import { footstep } from '../game/audio';
-import { controls } from '../game/input';
+import { controls, movementKeys } from '../game/input';
 import { updateStory } from '../game/story';
 
 const ray = new Raycaster();
@@ -18,6 +18,10 @@ const rotation = new Euler(0, 0, 0, 'YXZ');
 const upAxis = new Vector3(0, 1, 0);
 const rayTargets: Mesh[] = [];
 const rayHits: Intersection[] = [];
+const WALK_SPEED = 3.15;
+const SPRINT_SPEED = 4.9;
+const MAX_PITCH = 1.3;
+const TARGET_INTERVAL = 0.1;
 
 export default function Player() {
   const { camera, gl, scene } = useThree();
@@ -39,11 +43,23 @@ export default function Player() {
 
   useEffect(() => {
     let dragPointer: number | null = null, lastX = 0, lastY = 0;
-    const clear = () => { controls.keys.clear(); controls.touch = [0, 0]; dragPointer = null; };
+    const clear = () => {
+      controls.keys.clear();
+      controls.touch.clear();
+      velocity.current.set(0, 0, 0);
+      if (dragPointer !== null && gl.domElement.hasPointerCapture(dragPointer)) gl.domElement.releasePointerCapture(dragPointer);
+      dragPointer = null;
+    };
+    const unsubscribe = useGame.subscribe((next, previous) => {
+      if (next.phase === previous.phase) return;
+      if (next.phase !== 'playing') clear();
+      else rayTimer.current = TARGET_INTERVAL;
+    });
     const down = (e: KeyboardEvent) => {
       const s = useGame.getState();
-      if (s.phase !== 'playing' || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+      if (s.phase !== 'playing' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, select, textarea'))) return;
+      if (movementKeys.has(e.code)) {
         e.preventDefault(); controls.keys.add(e.code);
       }
       if (e.code === 'KeyE' && !e.repeat) void interact();
@@ -61,7 +77,7 @@ export default function Player() {
     const lock = () => {
       const s = useGame.getState();
       const locked = document.pointerLockElement === gl.domElement;
-      s.set({ locked }); clear();
+      s.set({ locked });
       if (!locked && s.phase === 'playing' && s.inputMode === 'mouse') s.set({ phase: 'paused' });
     };
     const move = (e: PointerEvent) => {
@@ -73,12 +89,13 @@ export default function Player() {
       else return;
       lastX = e.clientX; lastY = e.clientY;
       yaw.current -= dx * 0.0022;
-      pitch.current = Math.max(-1.3, Math.min(1.3, pitch.current - dy * 0.0022));
+      pitch.current = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch.current - dy * 0.0022));
     };
     const dragStart = (e: PointerEvent) => {
-      if (useGame.getState().phase !== 'playing') return;
+      if (useGame.getState().phase !== 'playing' || dragPointer !== null || e.button !== 0 || document.pointerLockElement === gl.domElement) return;
       dragPointer = e.pointerId; lastX = e.clientX; lastY = e.clientY;
       gl.domElement.setPointerCapture(e.pointerId);
+      capturePointer();
     };
     const dragEnd = (e: PointerEvent) => { if (e.pointerId === dragPointer) dragPointer = null; };
     const blur = () => {
@@ -93,13 +110,15 @@ export default function Player() {
     window.addEventListener('pointermove', move); window.addEventListener('blur', blur);
     document.addEventListener('visibilitychange', visibility);
     gl.domElement.addEventListener('pointerdown', dragStart);
+    gl.domElement.addEventListener('lostpointercapture', dragEnd);
     window.addEventListener('pointerup', dragEnd); window.addEventListener('pointercancel', dragEnd);
     return () => {
-      clear(); document.removeEventListener('keydown', down); document.removeEventListener('keyup', up);
+      unsubscribe(); clear(); document.removeEventListener('keydown', down); document.removeEventListener('keyup', up);
       document.removeEventListener('pointerlockchange', lock);
       window.removeEventListener('pointermove', move); window.removeEventListener('blur', blur);
       document.removeEventListener('visibilitychange', visibility);
       gl.domElement.removeEventListener('pointerdown', dragStart);
+      gl.domElement.removeEventListener('lostpointercapture', dragEnd);
       window.removeEventListener('pointerup', dragEnd); window.removeEventListener('pointercancel', dragEnd);
     };
   }, [gl]);
@@ -135,17 +154,21 @@ export default function Player() {
       yaw.current = pitch.current = viewYaw.current = viewPitch.current = 0;
       velocity.current.set(0, 0, 0); bob.current = stride.current = stepDistance.current = 0; started.current = true;
     }
-    if (s.phase !== 'playing') { controls.keys.clear(); controls.touch = [0, 0]; velocity.current.set(0, 0, 0); return; }
+    if (s.phase !== 'playing') return;
     const k = controls.keys;
     yaw.current += ((k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0)) * dt * 1.45;
+    const tilt = (k.has('PageUp') ? 1 : 0) - (k.has('PageDown') ? 1 : 0);
+    pitch.current = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch.current + tilt * dt * 1.45));
     viewYaw.current = damp(viewYaw.current, yaw.current, 30, dt);
     viewPitch.current = damp(viewPitch.current, pitch.current, 30, dt);
     rotation.set(viewPitch.current, viewYaw.current, 0); camera.quaternion.setFromEuler(rotation);
-    let x = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) + controls.touch[0];
-    let z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) + controls.touch[1];
+    let x = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+    let z = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
+    for (const [touchX, touchZ] of controls.touch.values()) { x += touchX; z += touchZ; }
     const length = Math.hypot(x, z);
     if (length > 1) { x /= length; z /= length; }
-    direction.set(x, 0, z).applyAxisAngle(upAxis, viewYaw.current).multiplyScalar(3.15);
+    const sprinting = k.has('ShiftLeft') || k.has('ShiftRight');
+    direction.set(x, 0, z).applyAxisAngle(upAxis, viewYaw.current).multiplyScalar(sprinting ? SPRINT_SPEED : WALK_SPEED);
     const response = length > 0 ? 12 : 22;
     velocity.current.x = damp(velocity.current.x, direction.x, response, dt);
     velocity.current.z = damp(velocity.current.z, direction.z, response, dt);
@@ -182,8 +205,10 @@ export default function Player() {
       return;
     }
     rayTimer.current += dt;
-    if (rayTimer.current > 0.1) {
-      rayTimer.current = 0; ray.setFromCamera(center, camera); ray.far = INTERACT_DISTANCE;
+    if (rayTimer.current >= TARGET_INTERVAL) {
+      rayTimer.current = 0;
+      camera.updateMatrixWorld();
+      ray.setFromCamera(center, camera); ray.far = INTERACT_DISTANCE;
       rayTargets.length = 0;
       interactionObjects(scene, rayTargets);
       rayHits.length = 0;

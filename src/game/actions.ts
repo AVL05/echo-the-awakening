@@ -60,7 +60,10 @@ export function adjustSupply(index: number) {
 
 export function targetLabel(target: string) {
   if (target.startsWith('supply:')) return `${useGame.getState().progress.story.escape.powerRouted ? 'Bloqueado' : 'Alternar'} · ${['Soporte vital', 'Archivo', 'Refrigeración'][Number(target.at(-1))]}`;
-  if (target === 'supply-start') return useGame.getState().progress.power ? 'Red estable · arranque validado' : 'Validar y energizar el distribuidor';
+  if (target === 'supply-start') {
+    const { progress } = useGame.getState();
+    return progress.power ? 'Red estable · arranque validado' : progress.story.escape.powerRouted ? 'Reconectar el suministro' : 'Validar y energizar el distribuidor';
+  }
   if (target.startsWith('mirror:')) return `Girar espejo ${'ABC'[Number(target.at(-1))]}`;
   if (target === 'lab-validator') return 'Comprobar equilibrio del circuito';
   if (target.startsWith('item:')) return `Recoger · ${ITEMS[target.slice(5) as ItemId].name}`;
@@ -145,17 +148,24 @@ export function closeTechnical() {
 export function resume() {
   const s = useGame.getState();
   if (s.contextLost) { s.set({ phase: 'paused', message: 'Recarga para recuperar el contexto gráfico y tu partida.' }); return; }
-  s.set({ phase: 'playing' });
-  if (s.inputMode === 'drag' || matchMedia('(pointer: coarse)').matches) return;
+  // A finished chapter returns to its ending; an interrupted sequence plays again instead of being lost.
+  if (s.progress.complete) { s.set({ phase: 'complete', target: null }); return; }
+  if (s.cinematic) { s.set({ phase: 'cinematic', target: null }); return; }
+  s.set({ phase: 'playing', target: null });
+  capturePointer();
+}
+
+// Browsers refuse capture after Esc or without a recent click. Keep the player's choice and retry on the next one.
+export function capturePointer() {
+  const s = useGame.getState();
+  if (s.phase !== 'playing' || s.inputMode !== 'mouse' || matchMedia('(pointer: coarse)').matches) return;
   const canvas = document.querySelector('canvas');
   if (!canvas?.requestPointerLock) {
     s.set({ inputMode: 'drag', message: 'Arrastra sobre la escena para mirar. WASD para moverte; E para interactuar.' });
     return;
   }
-  try {
-    const request = canvas.requestPointerLock();
-    request?.catch(() => {
-      if (useGame.getState().phase === 'playing') s.set({ inputMode: 'drag', message: 'Arrastra para mirar. El navegador no permitió capturar el ratón.' });
-    });
-  } catch { s.set({ inputMode: 'drag' }); }
+  const refused = () => {
+    if (useGame.getState().phase === 'playing') s.set({ message: 'Haz clic en la escena para capturar el ratón. También puedes arrastrar para mirar.' });
+  };
+  try { canvas.requestPointerLock()?.catch(refused); } catch { refused(); }
 }

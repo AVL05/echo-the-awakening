@@ -63,7 +63,7 @@ Production preview normally runs at `http://127.0.0.1:4173/`. The build also run
 
 ## Controls and recovery
 
-**WASD** moves, the **mouse** looks, **E** interacts, **R** turns a pointed laboratory regulator without opening its panel, **J** opens discoveries and **Esc** pauses. Arrow keys provide keyboard movement/turning. Settings offer drag-to-look instead of pointer capture. On touch devices, use the directional pad while dragging the scene with another finger.
+**WASD** moves, hold **Shift** to sprint, and use the **mouse** to look. **E** interacts, **R** turns a pointed laboratory regulator without opening its panel, **J** opens the journal, **I** opens the inventory, and **Esc** pauses. To play with the keyboard alone, use **←/→** to turn, **Page Up/Page Down** to tilt the camera, and **↑/↓** to move forward or backward. Settings offer drag-to-look instead of pointer capture. On touch devices, hold the directional pad and drag the scene with another finger to look around.
 
 Actions save progress to localStorage with a previous-revision backup. Continuing places you at a safe zone checkpoint, rather than your exact former position. Corrupt saves are repaired or recovered from backup. If storage is unavailable, the game remains playable for that session and warns that progress cannot be saved. Restarting requires confirmation and removes only ECHO's save and backup.
 
