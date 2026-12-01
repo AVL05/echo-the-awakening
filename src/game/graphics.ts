@@ -8,7 +8,6 @@ export const GRAPHICS = {
   high: { dpr: 1.65, pixels: Infinity, shadowSize: 1536, particles: 320, beams: true, detail: true },
 } as const;
 
-export const QUALITY_LABELS = { low: 'Bajo · Rendimiento', laptop: 'Portátil', medium: 'Medio', high: 'Alto' };
 export const PERFORMANCE_BUDGETS = [
   { shadowHz: 8, particles: 1 }, { shadowHz: 4, particles: 0.5 }, { shadowHz: 2, particles: 0.25 },
 ] as const;

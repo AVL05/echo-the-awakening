@@ -6,7 +6,7 @@ sys.path.insert(0,str(root/'work'/'python'))
 from playwright.sync_api import sync_playwright,expect
 sys.stdout.reconfigure(encoding='utf-8');os.environ['TEMP']=os.environ['TMP']=str(root/'work'/'temp')
 with sync_playwright() as p:
-    context=p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),channel='chrome',headless=True,viewport={'width':1440,'height':960},args=['--enable-unsafe-webgpu'])
+    context=p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),locale='es-ES', channel='chrome',headless=True,viewport={'width':1440,'height':960},args=['--enable-unsafe-webgpu'])
     page=context.new_page();page.on('console',lambda m:print('CONSOLE',m.type,m.text[:600],flush=True) if m.type in ['error','warning'] else None)
     page.goto('http://127.0.0.1:5173/',wait_until='networkidle')
     expect(page.get_by_role('button',name='CONTINUE EXPERIENCE')).to_be_enabled(timeout=30000)

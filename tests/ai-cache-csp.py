@@ -11,7 +11,7 @@ dist=(root/'dist').resolve()
 worker=next((dist/'assets').glob('echo.worker-*.js')).name
 csp=next(line.strip().split(':',1)[1].strip() for line in (root/'public'/'_headers').read_text(encoding='utf-8').splitlines() if line.strip().startswith('Content-Security-Policy:'))
 with sync_playwright() as p:
-    context=p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),channel='chrome',headless=True,viewport={'width':1000,'height':800},args=['--enable-unsafe-webgpu'])
+    context=p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),locale='es-ES', channel='chrome',headless=True,viewport={'width':1000,'height':800},args=['--enable-unsafe-webgpu'])
     external=[];errors=[]
     def route_request(route):
         parsed=urlparse(route.request.url)

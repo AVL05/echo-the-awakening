@@ -10,7 +10,7 @@ results=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-webgpu'])
     for width,height in [(1280,720),(1440,900),(390,844)]:
-        context=browser.new_context(viewport={'width':width,'height':height},is_mobile=width==390,has_touch=width==390,reduced_motion='reduce')
+        context=browser.new_context(locale='es-ES', viewport={'width':width,'height':height},is_mobile=width==390,has_touch=width==390,reduced_motion='reduce')
         page=context.new_page();page.goto(base,wait_until='networkidle')
         expect(page.get_by_role('button',name='START EXPERIENCE')).to_be_enabled(timeout=30000)
         footer=page.locator('.footer').bounding_box()

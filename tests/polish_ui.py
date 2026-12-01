@@ -12,7 +12,7 @@ exec(compile(ast.Module(body=[node],type_ignores=[]),'bind_runtime','exec'))
 errors=[];external=[];checks=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-webgpu'])
-    page=browser.new_page(viewport={'width':1440,'height':900})
+    page=browser.new_page(locale='es-ES', viewport={'width':1440,'height':900})
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('request',lambda r:external.append(r.url) if not r.url.startswith((base.split('/?')[0].rstrip('/'),'blob:','data:')) else None)
     page.add_init_script('''(()=>{window.qaAudioContexts=[];const Original=AudioContext;window.AudioContext=class extends Original{constructor(...args){super(...args);this.qaGains=[];qaAudioContexts.push(this);}createGain(){const g=super.createGain();this.qaGains.push(g);return g;}}})()''')
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='Reanudar experiencia').click();page.wait_for_function("()=>qaAudioContexts[0].state==='running'")
     checks.append('onboarding after two interactions, AI consent/requisites, Web Audio mute/pause/resume')
     page.close()
-    context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce')
+    context=browser.new_context(locale='es-ES', viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce')
     page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base,wait_until='networkidle');expect(page.get_by_role('button',name='START EXPERIENCE')).to_be_enabled(timeout=30000)
     page.get_by_role('button',name='START EXPERIENCE').tap();bind_runtime()

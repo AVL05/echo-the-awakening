@@ -18,7 +18,7 @@ results = []
 with sync_playwright() as runner:
     browser = runner.chromium.launch(channel='chrome', headless=True, args=['--enable-unsafe-webgpu'])
     for renderer in ['webgl', 'webgpu']:
-        context = browser.new_context(viewport={'width':1440, 'height':900}, reduced_motion='reduce')
+        context = browser.new_context(locale='es-ES', viewport={'width':1440, 'height':900}, reduced_motion='reduce')
         page = context.new_page()
         errors, external = [], []
         page.on('pageerror', lambda e: errors.append(str(e)))

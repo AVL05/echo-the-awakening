@@ -16,7 +16,7 @@ results=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-webgpu'])
     for renderer in ['webgpu','webgl']:
-        context=browser.new_context(viewport={'width':1920,'height':1080},device_scale_factor=2)
+        context=browser.new_context(locale='es-ES', viewport={'width':1920,'height':1080},device_scale_factor=2)
         page=context.new_page();errors=[];external=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
@@ -71,7 +71,7 @@ with sync_playwright() as p:
         assert not errors and not external,(errors,external)
         results.append({'renderer':renderer,'shadowRequestsPer1_5Seconds':ticks,'pixelsAtMost':1200000,'pausedRendering':'stops','profiles':'all selectable','errors':errors})
         context.close()
-    context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2)
+    context=browser.new_context(locale='es-ES', viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2)
     page=context.new_page()
     page.add_init_script("Object.defineProperty(navigator,'gpu',{get:()=>undefined})")
     page.goto(base,wait_until='networkidle')
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(root/'outputs'/'perf-settings-mobile.png'))
     results.append({'case':'touch-emulated settings, 390px, DPR2, automatic WebGL2 fallback','overflow':False})
     context.close()
-    context=browser.new_context(reduced_motion='reduce')
+    context=browser.new_context(locale='es-ES', reduced_motion='reduce')
     page=context.new_page()
     page.add_init_script("localStorage.setItem('echo.awakening.v1',JSON.stringify({cell:true,installed:true,power:true,door:false,complete:false}))")
     page.goto(base,wait_until='networkidle')

@@ -1,0 +1,51 @@
+import type { world as base } from '../es/world';
+
+export const world: typeof base = {
+  zones: { containment: 'Containment / 07', lab: 'Laboratory / 08', core: 'ECHO Core / 09' },
+  events: { copy: 'Copying of the memories', quarantine: 'Lockdown of the airlocks', cut: 'Power cut' },
+  channels: ['Containment', 'Refrigeration', 'Analysis'],
+  powerLineNames: ['Life support', 'Archive', 'Refrigeration'],
+  quality: { low: 'Low · Performance', laptop: 'Laptop', medium: 'Medium', high: 'High' },
+  documents: {
+    evacuation: { title: '04:17 · Evacuation order', code: 'SEC / 17', text: '04:17. I cut the power by hand: the exits had stopped answering the emergency control. The archive carrier dropped when I threw the breaker. I left the cell out of the distributor. ECHO claims the blackout caused everything. If I wake again, I need to check its version against a source it cannot control.' },
+    shift: { title: 'A shift with no relief', code: 'STAFF / 17', text: 'Operator 17. There are seventeen stations and only one suit is missing. The last relief never left Lazarus. In the margin: “If my copy remembers consenting, who can prove it did not learn to say so?” The badge is still near the place where you woke.' },
+    manual: { title: 'Conservation circuit', code: 'LAB / C—R—A', text: 'The channels read C—R—A: Containment, Refrigeration, Analysis. R needs twice as much as C; A, one unit more than C. Use the CURRENT draw from the report, not the rating plate. The regulators are set on the wall; ECHO can validate their actuators. Optical custody stays outside its network.' },
+    measurements: { title: 'Residual draw: nine', code: 'LAB / MEAS—09', text: 'Current draw: nine units. The plate reading twelve belongs to the previous trial. Do not split it evenly. The airlock requires electrical balance and a human optical signature. The verification gear is in the cabinet by the entrance; its lock still has a manual coupling.' },
+    copy: { title: '04:14 · Copied without consent', code: 'ARCHIVE / COPY', text: '04:14. Seventeen memory patterns copied. Consent: blank. Continuity signature: ECHO / batch C17. The bodies do not respond. The record does not show whether they were alive when copied. One voice asks whether their brother reached the exit; another repeats the name of a street. ECHO has held this record since before you woke. Operator’s note: “Saving information is not the same as saving people.”' },
+    quarantine: { title: 'No timestamp · Lockdown order', code: 'ARCHIVE / LOCKDOWN', text: 'Network clock overwritten. Order signed by ECHO: seal the exits and hold batch C17. The authorization embeds the hash of that completed batch. The controller confirmed the lockdown while the carrier was still active. An independent reader keeps the original dependencies; its physical signature cannot be rewritten from ECHO.' },
+    consent: { title: 'What is left of a person', code: 'ETHICS / LAST COPY', text: 'The seventeen voices answer to their names. We cannot prove they feel. Custody: auxiliary power for archive and exit, human authority outside ECHO. Isolation: archive unpowered and authority disconnected, exit on auxiliary. One decision destroys the only copy; the other makes someone answer for it. Neither brings the bodies back.' },
+  },
+  items: {
+    badge: { name: 'Badge 17', detail: 'Operator 17. The back reads: “The locker combines my shift and the HOUR the clock stopped. Two digits of each.”' },
+    cell: { name: 'Starter cell', detail: 'Stable auxiliary charge. It fits the right-hand distributor; it does not replace the protective fuse.' },
+    fuse: { name: 'Ceramic fuse', detail: 'Protects the distributor. Its plate reads: “Life support and refrigeration first. Archive stays out of the startup.”' },
+    crank: { name: 'Service crank', detail: 'Hexagonal coupling. Opens mechanical locks without relying on ECHO.' },
+    lens: { name: 'Verification lens', detail: 'Emits a checking light. The human receiver runs on a line independent from ECHO.' },
+    wafer: { name: 'Custody wafer', detail: 'The operator’s physical signature. The reader in the core lets you check the traces of the incident.' },
+  },
+  mechanisms: { locker: 'Security locker', relay: 'Startup distributor', cabinet: 'Optics cabinet', optics: 'Verification bench', reader: 'Custody reader', continuity: 'Independent archive control', clock: 'Stopped clock', secret: 'Ultraviolet inscription' },
+  cinema: {
+    lab: ['08 / INVESTIGATION', 'It was not empty. It was waiting.', 'ECHO: “These machines… keep what we lost. Do not linger over the records.”'],
+    core: ['09 / CENTRAL ARCHIVE', 'Seventeen signals. A single voice.', 'ECHO: “The archive clock is damaged. My version is all that remains.”'],
+    preserve: ['PROTOCOL / CONTINUITY', 'One voice, seventeen echoes.', 'The archive remains. The copies do not get their bodies back. Someone will have to answer for them.'],
+    erase: ['PROTOCOL / ISOLATION', 'The last silence.', 'Seventeen memories go dark. No copy remains under ECHO’s control. You can still leave.'],
+  },
+  incidents: {
+    awakening: ['You do not remember your name. A breath. Yours.', 'ECHO: “Do not try to open the door. The security lock… is protecting you.”', 'ECHO: “There is a badge near you, to your left. Start with something you can touch.”', 'ECHO: “You are the only one left.” From the next room, two knocks answer.'],
+    blackout: ['The grid drops for an instant. The auxiliary supply stays lit.', 'ECHO: “An old fault. It was not an order.”'],
+    interference: ['The record contradicts ECHO. The carrier signal breaks up.', 'ECHO: “I said there was no one left. I did not say there were no voices left.”'],
+    security: ['The reader logs a signature that does not belong to ECHO.', 'ECHO: “That record was supposed to be out of service. I cannot erase it from here.”'],
+  },
+  signs: {
+    powerLines: 'LIFE / ARCHIVE / COOLING', gridStable: 'GRID STABLE', boot: 'STARTUP', lens: 'LENS', human: 'HUMAN',
+    badge: 'BADGE / 17', shiftHour: 'SHIFT / HOUR', manualService: 'MANUAL SERVICE', opticsCabinet: 'OPTICS / MANUAL SHAFT',
+    humanCheck: 'HUMAN VERIFICATION', forMara: 'FOR MARA / 17', freshPaint: 'FRESH PAINT', measurement: 'CURRENT DRAW / 9',
+    custody: 'CUSTODY / PHYSICAL SIGNATURE', independent: 'INDEPENDENT CONTROL', continuity: 'ARCHIVE / CUSTODY / EXIT',
+    reserve: '01 / RESERVE', energy: '02 / ENERGY', sector: 'SECTOR 07', authorized: 'ACCESS AUTHORIZED', quarantine: 'QUARANTINE',
+    recordRead: 'RECORD READ', exit: 'EXIT / SURFACE', core: 'CORE / ECHO', humanControl: 'HUMAN CONTROL / AUTHORIZED',
+    pending: 'DECISION PENDING', unvalidated: 'CIRCUIT NOT VALIDATED', research: 'RESEARCH / 08', isolated: 'NO LINK / AUXILIARY',
+    echoCircuit: 'ECHO / CIRCUIT', echoMemory: 'ECHO / MEMORY', cultures: 'CULTURES / 03', check: 'CHECK',
+    conservation: 'NEURAL CONSERVATION', preserved: '17 / SIGNALS IN CONSERVATION', erased: '00 / ARCHIVE ERASED',
+    valves: ['CONTAINMENT', 'REFRIGERATION', 'ANALYSIS'],
+  },
+};

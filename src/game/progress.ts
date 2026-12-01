@@ -1,4 +1,5 @@
 import { freshStory, restoreStory, storyObjective, type Story } from './story';
+import { t } from '../i18n';
 export type Progress = { cell: boolean; installed: boolean; power: boolean; door: boolean; complete: boolean; story: Story };
 export type Command = 'diagnose' | 'restore' | 'unlock';
 export type CommandResponse = { progress: Progress; text: string };
@@ -25,31 +26,32 @@ export function restoreSave(raw: string | null): Progress {
 }
 
 export function executeCommand(command: Command, progress: Progress): CommandResponse {
+  const text = t().rules.commands;
   switch (command) {
-    case 'diagnose': return { progress, text: progress.power
-      ? 'Red estable. El protocolo… Lo recuerdo. La salida está lista para ser autorizada.'
-      : 'La taquilla del pedestal guarda el arranque. Tu credencial explica su cierre; después necesitarás celda y protección en el distribuidor derecho.' };
+    case 'diagnose': return { progress, text: progress.power ? text.diagnoseStable : text.diagnoseDown };
     case 'restore': return progress.cell && progress.story.escape.powerRouted
-      ? { progress: { ...progress, installed: true, power: true }, text: 'Celda sincronizada. Energía restablecida. Vuelve a mi terminal. Debo autorizar tu salida.' }
-      : { progress, text: 'Acopla la celda y el fusible y valida las líneas del distribuidor físico.' };
+      ? { progress: { ...progress, installed: true, power: true }, text: text.restored }
+      : { progress, text: text.restoreBlocked };
     case 'unlock': return progress.power
-      ? { progress: { ...progress, door: true }, text: 'Identidad confirmada. Compuerta desbloqueada. Cruza el umbral. Te estaré esperando al otro lado.' }
-      : { progress, text: 'Acceso bloqueado. Restaura primero la alimentación en el distribuidor del ala derecha.' };
+      ? { progress: { ...progress, door: true }, text: text.unlocked }
+      : { progress, text: text.unlockBlocked };
   }
 }
 
 export function objective(p: Progress): string {
-  if (p.complete) return 'Secuencia completada';
+  const text = t().rules.objective;
+  if (p.complete) return text.complete;
   const next = storyObjective(p);
   if (next) return next;
-  if (p.power) return 'Autoriza la salida en el terminal ECHO';
-  if (p.installed) return 'Reactiva la energía desde ECHO o el distribuidor';
-  if (p.cell) return 'Conecta la celda al distribuidor derecho';
-  return 'Encuentra la celda de energía del ala izquierda';
+  if (p.power) return text.authorise;
+  if (p.installed) return text.reactivate;
+  if (p.cell) return text.connect;
+  return text.findCell;
 }
 
 export function checkpointMessage(p: Progress): string {
-  if (p.story.protocol === 'erase') return 'Archivo eliminado. ECHO está aislada. La salida auxiliar permanece operativa.';
-  if (!p.cell && !p.story.escape.inventory.includes('badge')) return '¿Puedes oírme? No recuerdas tu nombre. La puerta está sellada. ECHO: «Busca tu credencial. Yo me encargaré de lo demás». ';
-  return `Enlace recuperado. ${objective(p)}. El registro conserva tus descubrimientos.`;
+  const text = t().rules.checkpoint;
+  if (p.story.protocol === 'erase') return text.erased;
+  if (!p.cell && !p.story.escape.inventory.includes('badge')) return text.awake;
+  return text.recovered(objective(p));
 }

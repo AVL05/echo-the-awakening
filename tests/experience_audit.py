@@ -19,7 +19,7 @@ with sync_playwright() as p:
     gpu=None
     for zone in ['intro','containment','lab','core','mobile']:
         mobile=zone=='mobile'
-        context=browser.new_context(viewport={'width':390 if mobile else 1440,'height':844 if mobile else 900},device_scale_factor=1,is_mobile=mobile,has_touch=mobile,reduced_motion='reduce')
+        context=browser.new_context(locale='es-ES', viewport={'width':390 if mobile else 1440,'height':844 if mobile else 900},device_scale_factor=1,is_mobile=mobile,has_touch=mobile,reduced_motion='reduce')
         page=context.new_page();errors=[];warnings=[]
         page.add_init_script(instrument)
         page.on('pageerror',lambda e:errors.append(str(e)))

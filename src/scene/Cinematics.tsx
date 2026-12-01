@@ -4,8 +4,7 @@ import { Quaternion, Vector3 } from 'three';
 import { resume } from '../game/actions';
 import { narrativeSound } from '../game/audio';
 import { useGame } from '../game/store';
-
-import { CINEMA_TEXT } from '../game/story';
+import { t as messages } from '../i18n';
 
 export default function Cinematics() {
   const kind = useGame(s => s.cinematic);
@@ -34,7 +33,7 @@ export default function Cinematics() {
       camera.position.copy(saved.current.position); camera.quaternion.copy(saved.current.quaternion);
       s.set({ cinematic: null, skipCinematic: false });
       if (kind === 'preserve' || kind === 'erase') { s.save({ ...useGame.getState().progress, complete: true }); s.set({ phase: 'complete' }); }
-      else { s.set({ message: CINEMA_TEXT[kind][2] }); resume(); }
+      else { s.set({ message: messages().world.cinema[kind][2] }); resume(); }
     }
   });
   return null;

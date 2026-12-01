@@ -17,7 +17,7 @@ with sync_playwright() as p:
         ('storage-denied', '', "Storage.prototype.getItem = () => { throw new DOMException('Denied','SecurityError') }; Storage.prototype.setItem = () => { throw new DOMException('Denied','SecurityError') }"),
     ]:
         print('CASE',name,flush=True)
-        page = browser.new_page(viewport={'width':1440, 'height':900})
+        page = browser.new_page(locale='es-ES', viewport={'width':1440, 'height':900})
         page.set_default_timeout(15000)
         errors=[]; requests=[]
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -55,7 +55,7 @@ with sync_playwright() as p:
         page.close()
         print(name,'PASS',flush=True)
 
-    context = browser.new_context(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True, device_scale_factor=1, reduced_motion='reduce')
+    context = browser.new_context(locale='es-ES', viewport={'width':390,'height':844}, is_mobile=True, has_touch=True, device_scale_factor=1, reduced_motion='reduce')
     page = context.new_page(); errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto('http://127.0.0.1:5173/?renderer=webgl',wait_until='networkidle')

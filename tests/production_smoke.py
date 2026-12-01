@@ -10,7 +10,7 @@ with sync_playwright() as p:
     executable=os.environ.get('ECHO_BROWSER_PATH')
     browser=p.chromium.launch(**({'executable_path':executable} if executable else {'channel':'chrome'}),headless=True,args=['--enable-unsafe-webgpu'])
     print('BROWSER_VERSION',browser.version,flush=True)
-    page=browser.new_page(viewport={'width':1440,'height':900})
+    page=browser.new_page(locale='es-ES', viewport={'width':1440,'height':900})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' or (m.type=='warning' and 'Material: parameter' in m.text) else None)

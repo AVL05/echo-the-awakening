@@ -19,7 +19,7 @@ results=[]
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='chrome', headless=True, args=['--enable-unsafe-webgpu'])
     for name, query in [('webgpu','?renderer=webgpu'), ('webgl-forced','?renderer=webgl'), ('webgl-auto','')]:
-        context = browser.new_context(viewport={'width':1440,'height':900})
+        context = browser.new_context(locale='es-ES', viewport={'width':1440,'height':900})
         def local_headers(route):
             response = route.fetch(); headers = dict(response.headers)
             path = route.request.url.split(base,1)[1].split('?',1)[0] or '/'

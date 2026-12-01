@@ -2,15 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { narrativeSound } from './game/audio';
 import { updateEscape, type Incident } from './game/escape';
 import { useGame } from './game/store';
+import { useText } from './i18n/react';
 
-const SCENES: Record<Incident, { duration: number; lines: [number, string][] }> = {
-  awakening: { duration: 30000, lines: [[0, 'No recuerdas tu nombre. Una respiración. La tuya.'], [4500, 'ECHO: «No intentes abrir la puerta. El cierre de seguridad… está protegiéndote».'], [12000, 'ECHO: «Hay una credencial cerca de ti, a la izquierda. Empieza por algo que puedas tocar».'], [22000, 'ECHO: «Solo quedas tú». En la sala contigua responden dos golpes.']] },
-  blackout: { duration: 3600, lines: [[0, 'La red cae durante un instante. El auxiliar permanece encendido.'], [1700, 'ECHO: «Una avería antigua. No fue una orden».']] },
-  interference: { duration: 5500, lines: [[0, 'El registro contradice a ECHO. La portadora se quiebra.'], [2400, 'ECHO: «Dije que no quedaba nadie. No dije que no quedaran voces».']] },
-  security: { duration: 4800, lines: [[0, 'El lector registra una firma que no pertenece a ECHO.'], [2000, 'ECHO: «Ese registro debía estar fuera de servicio. No puedo borrarlo desde aquí».']] },
+// Start of each line; the words are in the dictionaries, in the same order.
+const SCENES: Record<Incident, { duration: number; cues: number[] }> = {
+  awakening: { duration: 30000, cues: [0, 4500, 12000, 22000] },
+  blackout: { duration: 3600, cues: [0, 1700] },
+  interference: { duration: 5500, cues: [0, 2400] },
+  security: { duration: 4800, cues: [0, 2000] },
 };
 
 export default function NarrativeEvents() {
+  const m = useText();
   const phase = useGame(s => s.phase);
   const fixed = useGame(s => s.progress.story.protocol !== 'none');
   const next = useGame(s => {
@@ -21,10 +24,10 @@ export default function NarrativeEvents() {
     if (s.progress.story.escape.waferRead && !events.includes('security')) return 'security';
     return null;
   });
-  const [active, setActive] = useState<Incident | null>(null), [line, setLine] = useState('');
+  const [active, setActive] = useState<Incident | null>(null), [line, setLine] = useState(0);
   const elapsed = useRef(0), sounded = useRef(false);
   useEffect(() => {
-    if (phase === 'intro' || fixed) { setActive(null); setLine(''); return; }
+    if (phase === 'intro' || fixed) { setActive(null); setLine(0); return; }
     if (phase !== 'playing' || active || !next) return;
     elapsed.current = 0; sounded.current = false; setActive(next);
     const s = useGame.getState();
@@ -35,11 +38,11 @@ export default function NarrativeEvents() {
     const scene = SCENES[active], started = performance.now();
     useGame.getState().set({ incident: active });
     if (!sounded.current) { narrativeSound(active); sounded.current = true; }
-    setLine(scene.lines.filter(([at]) => at <= elapsed.current).at(-1)?.[1] ?? '');
-    const timers = scene.lines.filter(([at]) => at > elapsed.current).map(([at, text]) => setTimeout(() => { setLine(text); if (active === 'awakening' && at === 22000) narrativeSound('knock'); }, at - elapsed.current));
-    timers.push(setTimeout(() => { setActive(null); setLine(''); }, Math.max(0, scene.duration - elapsed.current)));
+    setLine(Math.max(0, scene.cues.filter(at => at <= elapsed.current).length - 1));
+    const timers = scene.cues.flatMap((at, index) => at > elapsed.current ? [setTimeout(() => { setLine(index); if (active === 'awakening' && at === 22000) narrativeSound('knock'); }, at - elapsed.current)] : []);
+    timers.push(setTimeout(() => { setActive(null); setLine(0); }, Math.max(0, scene.duration - elapsed.current)));
     return () => { elapsed.current += performance.now() - started; timers.forEach(clearTimeout); useGame.getState().set({ incident: null }); };
   }, [active, phase, fixed]);
   if (!active || phase !== 'playing' || fixed) return null;
-  return <><div className={`event-shade event-${active}`} aria-hidden="true" /><aside className="narrative-line" role="status"><span>{active === 'awakening' ? 'RECUPERANDO CONSCIENCIA / PUEDES MOVERTE' : 'CANAL AUXILIAR / INCIDENTE'}</span><p>{line}</p></aside></>;
+  return <><div className={`event-shade event-${active}`} aria-hidden="true" /><aside className="narrative-line" role="status"><span>{active === 'awakening' ? m.ui.narrative.awakening : m.ui.narrative.incident}</span><p>{m.world.incidents[active][line]}</p></aside></>;
 }
