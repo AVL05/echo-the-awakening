@@ -142,6 +142,21 @@ El coste gráfico aumenta ligeramente y los FPS medios se mantienen próximos en
 
 Validación: typecheck, lint, 63 tests de Vitest, build, licencias y release local PASS. `physical_ui.py` verifica el suministro en el build compilado, con interacción por raycasting y panel compartido; `escape_ui.py` verifica la óptica, reguladores y llegada a completado en ambos finales con encuadres distintos, en WebGL 2 y WebGPU. Esta última usa el servidor de desarrollo y checkpoints explícitos. `graphics_ui.py` verifica los tres mapas de contacto y las instancias en el build compilado; capturas de las tres salas en ambos renderers. No hay descargas externas en estas pruebas.
 
+## Detalle de superficie en el Núcleo de Memoria · 2 de diciembre de 2026
+
+El núcleo incorpora sombreado de contacto, estarcidos y desgaste, relieves de pared instanciados y halos agrupados. Bajo recibe las calcas horneadas. Medio y Alto muestran el haz del anillo con efectos activados mientras las memorias siguen activas. La conservación refuerza el ámbar y el borrado atenúa las luminarias y apaga los halos de memoria. Las texturas se generan en el navegador y no añaden solicitudes de red.
+
+Comparación del build de producción en Edge 158.0.4370.45 sin ventana, WebGL 2, 1440 × 900 y GPU integrada Intel. Se alternaron dos pasadas de `origin/main` (`07e0329`) y dos con el cambio, con las mismas cinco cámaras fijas y 90 intervalos por cámara. Las llamadas y los triángulos son rangos entre cámaras. En Portátil se comparan fotogramas con el mapa de sombras ya generado, porque el contador puntual a veces incluye su actualización de 8 Hz. Las columnas de tiempo promedian las dos repeticiones y las cinco cámaras.
+
+| Perfil | Llamadas de dibujo | Triángulos | Mediana | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Portátil | 45–101 → 53–110 | 2.106–9.826 → 3.148–11.800 | 8,80 → 9,22 ms | 11,98 → 13,65 ms |
+| Medio | 74–197 → 83–207 | 4.506–14.074 → 6.420–16.920 | 9,92 → 10,52 ms | 13,14 → 13,34 ms |
+
+El máximo aumento por cámara en Portátil fue de 9 llamadas y 1.974 triángulos con el mapa de sombras reutilizado, y 9 llamadas y 2.838 triángulos al regenerarlo. Ambos casos cumplen el presupuesto de 15 llamadas y 20.000 triángulos. Una pasada adicional por versión registró los contadores de cada fotograma en `outputs/core/shadow-diagnostics/` y confirmó los dos casos. Las capturas, los JSON sin filtrar y la comparación por cámara quedan en `outputs/core/final/`. La mediana y el p95 aumentaron en estas muestras.
+
+Ambos finales completaron el recorrido determinista y persistieron tras recargar. Los perfiles, los efectos y el aspecto de ambos protocolos se comprobaron en WebGL 2 y WebGPU. Quedan pendientes tiempos equivalentes en WebGPU, una medición en la RTX 3050 y pruebas en dispositivos físicos adicionales. La muestra headless compara cámaras fijas y tiempos entre callbacks de animación, sin medir tiempo exclusivo de GPU ni una sesión de juego prolongada.
+
 ## Alcance pendiente
 
 No se ha probado el portátil concreto, Safari, Firefox, una batería ni un móvil físico. Headless permite FPS mayores que la frecuencia de una pantalla. Los p95 mejoran, pero siguen existiendo picos aislados y costes de primera compilación; no se declara que todo tirón haya desaparecido. Los snapshots de heap JS y los contadores de recursos no equivalen a una prueba prolongada de fugas de VRAM. La inferencia real no se vuelve a validar en esta iteración: sí su ausencia de carga automática y el modo determinista. No se ha desplegado ni hecho commit.
