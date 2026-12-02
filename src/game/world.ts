@@ -15,8 +15,17 @@ export const HALL_PROPS = { crates: [-8.5, -7.3, 2.6, 4.95], barrels: [6.9, 8.5,
 /** Gas cylinders against the back wall of the Laboratory. */
 export const LAB_PROPS = { cylinders: [-8.5, -7.1, -36.3, -34.7] } as const;
 
+/** Side-wall junction housings and their LEDs, including the small projection into the room. */
+export const CORE_PROPS = {
+  junctions: [-44, -47.4, -54.4, -57.8].flatMap(z => [
+    [-8.72, -8.28, z - 0.24, z + 0.24],
+    [8.28, 8.72, z - 0.24, z + 0.24],
+  ] as const),
+} as const;
+
 const obstacles = [
     HALL_PROPS.crates, HALL_PROPS.barrels, LAB_PROPS.cylinders,
+    ...CORE_PROPS.junctions,
     [-3.1, 3.1, -2.7, 3.1], // reactor base and side supports
     [-6.35, -4.65, 0.65, 2.35], // cell pedestal
     [5.1, 6.5, -2.25, -0.75], // relay

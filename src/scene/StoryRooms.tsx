@@ -13,6 +13,7 @@ import { aiIsBusy, useEchoAi } from '../ai/controller';
 import { prepareScene, schedulePreparation } from './preparation';
 import EscapeProps from './EscapeProps';
 import LabDetail from './LabDetail';
+import CoreDetail from './CoreDetail';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function Hit({ target, position = [0, 1.5, 0], size = [1.2, 1.5, 1.2] }: { target: Target; position?: [number, number, number]; size?: [number, number, number] }) {
@@ -98,7 +99,7 @@ function Shell({ center, core = false }: { center: number; core?: boolean }) {
       <Box position={[side * 9, core ? 4.5 : 3.3, center]} size={[0.5, core ? 9 : 6.6, 20]} color={core ? '#253239' : '#5e6f70'} metal={0.25} />
       <Box position={[side * 8.65, 0.5, center]} size={[0.09, 0.045, 19]} glow={core ? '#987e56' : '#749a9e'} />
       <Box position={[side * 5.4, 3.2, center + 10]} size={[7.2, 6.4, 0.6]} color={core ? '#28383c' : '#526568'} metal={0.2} />
-      <Sign text={core ? 'MNEMOSYNE / 17' : signs.research} position={[side * 8.64, 4.2, center]} rotation={[0, side * -Math.PI / 2, 0]} size={[5, 0.8]} color={core ? '#aba18c' : '#adc6c4'} />
+      <Sign text={core ? 'MNEMOSYNE / 17' : signs.research} position={[side * (core ? 8.56 : 8.64), core ? 4.95 : 4.2, center]} rotation={[0, side * -Math.PI / 2, 0]} size={core ? [2.85, 0.66] : [5, 0.8]} color={core ? '#aba18c' : '#adc6c4'} />
       <Box position={[side * 5, core ? 8.07 : 5.97, center]} size={[0.5, 0.12, 12.5]} color="#203138" />
     </group>)}
     <Box position={[0, 5.6, center + 10]} size={[3.6, 3, 0.6]} color="#32434a" />
@@ -176,6 +177,8 @@ function MemoryCore() {
   const archive = useGame(s => s.progress.story.archiveVerified);
   const ring = useRef<Group>(null);
   const life = protocol !== 'erase';
+  const warm = protocol === 'preserve';
+  const nodeColor = life ? warm ? '#d0ad73' : '#6e9a8d' : '#273432';
   const memories = useRef<Group>(null), retained = useRef(life ? 1 : 0);
   const fragments = useMemo<BoxInstance[]>(() => Array.from({ length: 17 }, (_, i) => {
     const angle = i / 17 * Math.PI * 2;
@@ -189,7 +192,7 @@ function MemoryCore() {
   useFrame((_, delta) => {
     if (!isSceneVisible(ring.current)) return;
     const animate = !reduced && useGame.getState().effects;
-    if (ring.current && !reduced && life) ring.current.rotation.y += delta * 0.13;
+    if (ring.current && animate && life) ring.current.rotation.y += delta * 0.13;
     retained.current = !animate ? Number(life) : retained.current + (Number(life) - retained.current) * Math.min(delta, .05) * .8;
     if (memories.current) {
       memories.current.scale.setScalar(retained.current);
@@ -197,21 +200,22 @@ function MemoryCore() {
     }
   });
   return <>
-    <Box position={[0, 0.2, -49]} size={[4.8, 0.4, 4.8]} color="#4a5655" />
-    <Box position={[0, 7.6, -49]} size={[4.8, 0.8, 4.8]} color="#263238" />
+    <CoreDetail frames={frames} />
+    <Box bevel position={[0, 0.2, -49]} size={[4.8, 0.4, 4.8]} color="#4a5655" />
+    <Box bevel position={[0, 7.6, -49]} size={[4.8, 0.8, 4.8]} color="#263238" />
     {[0.45, 7.08].map(y => <mesh key={y} position={[0, y, -49]} rotation={[Math.PI / 2, 0, 0]} castShadow><torusGeometry args={[2.52, 0.16, 8, 48]} /><meshStandardMaterial color="#7f8a7d" metalness={0.7} roughness={0.36} /></mesh>)}
-    <Box position={[0, 8.4, -49]} size={[6.4, 0.25, 6.4]} color="#273b42" />
+    <Box bevel position={[0, 8.4, -49]} size={[6.4, 0.25, 6.4]} color="#273b42" />
     {[-1, 1].map(side => <Box key={side} position={[side * 3, 7.9, -49]} size={[0.1, 1.2, 0.1]} color="#687e78" />)}
     <BoxInstances items={frames} color="#5b6866" shadow />
-    <BoxInstances items={nodes} color={life ? '#6e9a8d' : '#273432'} glow={life ? '#6e9a8d' : undefined} />
+    <BoxInstances items={nodes} color={nodeColor} glow={life ? nodeColor : undefined} />
     <group position={[0, 4.3, -49]}>
-      <group ref={memories} scale={life ? 1 : 0}><BoxInstances items={fragments} color={protocol === 'preserve' ? '#e2c692' : '#84c9b3'} glow={life ? protocol === 'preserve' ? '#d0ad73' : '#72b79f' : undefined} raycast={() => {}} /></group>
-      <mesh><icosahedronGeometry args={[1.1, 2]} /><meshStandardMaterial color="#84938a" metalness={0.8} roughness={0.2} emissive={life ? '#76c2a6' : '#000000'} emissiveIntensity={archive ? 1.7 : 0.6} /></mesh>
-      <group ref={ring}>{[0, 1, 2].map(i => <mesh key={i} rotation={[i * 0.8 + 0.3, i * 0.7, 0.2]}><torusGeometry args={[2.05 + i * 0.12, 0.025, 6, 64]} /><meshBasicMaterial color={life ? '#c6c8a3' : '#344443'} transparent opacity={0.5} /></mesh>)}</group>
-      {life && <mesh raycast={() => {}}><sphereGeometry args={[1.6, 20, 16]} /><meshBasicMaterial color="#8fc5ad" transparent opacity={0.025} depthWrite={false} blending={AdditiveBlending} /></mesh>}
+      <group ref={memories} scale={life ? 1 : 0}><BoxInstances items={fragments} color={warm ? '#e2c692' : '#84c9b3'} glow={life ? warm ? '#d0ad73' : '#72b79f' : undefined} raycast={() => {}} /></group>
+      <mesh><icosahedronGeometry args={[1.1, 2]} /><meshStandardMaterial color="#84938a" metalness={0.8} roughness={0.2} emissive={life ? warm ? '#d0ad73' : '#76c2a6' : '#000000'} emissiveIntensity={archive ? 1.7 : 0.6} /></mesh>
+      <group ref={ring}>{[0, 1, 2].map(i => <mesh key={i} rotation={[i * 0.8 + 0.3, i * 0.7, 0.2]}><torusGeometry args={[2.05 + i * 0.12, 0.025, 6, 64]} /><meshBasicMaterial color={life ? warm ? '#d9bc84' : '#c6c8a3' : '#344443'} transparent opacity={0.5} /></mesh>)}</group>
+      {life && <mesh raycast={() => {}}><sphereGeometry args={[1.6, 20, 16]} /><meshBasicMaterial color={warm ? '#e2c692' : '#8fc5ad'} transparent opacity={0.025} depthWrite={false} blending={AdditiveBlending} /></mesh>}
     </group>
-    <pointLight position={[0, 4.2, -49]} color="#86ceb3" intensity={life ? archive ? 70 : 40 : 0} distance={16} />
-    <Sign position={[0, 7.1, -46.55]} text={life ? signs.preserved : signs.erased} size={[4, 0.4]} color="#bec7a6" />
+    <pointLight position={[0, 4.2, -49]} color={warm ? '#d2ac77' : '#86ceb3'} intensity={life ? archive ? 70 : 40 : 0} distance={16} />
+    <Sign position={[0, 7.64, -46.55]} text={life ? signs.preserved : signs.erased} size={[4.2, 0.55]} color="#bec7a6" />
     <StoryTerminal zone="core" position={[0, 0, -44.5]} />
     <Records zone="core" /><EscapeProps zone="core" /><Gate z={-61} open={protocol !== 'none'} final />
     <Box position={[0, 2.1, -66.1]} size={[3.6, 4.2, 0.2]} glow="#abbcaf" />
