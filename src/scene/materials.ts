@@ -1,6 +1,16 @@
-import { BoxGeometry, CanvasTexture, CubeTexture, NoColorSpace, RepeatWrapping, SRGBColorSpace } from 'three';
+import { BoxGeometry, CanvasTexture, CubeTexture, NoColorSpace, RepeatWrapping, SRGBColorSpace, type BufferGeometry } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const UNIT_BOX = new BoxGeometry(1, 1, 1);
+const bevelled = new Map<string, BufferGeometry>();
+/** Box with softened edges, cached per size. Edges catch light that flat boxes lose. */
+export function bevelBox(width: number, height: number, depth: number) {
+  const key = `${width}|${height}|${depth}`;
+  let geometry = bevelled.get(key);
+  if (!geometry) { geometry = new RoundedBoxGeometry(width, height, depth, 2, Math.min(0.035, Math.min(width, height, depth) * 0.3)); bevelled.set(key, geometry); }
+  return geometry;
+}
+export function disposeBevelBoxes() { bevelled.forEach(geometry => geometry.dispose()); bevelled.clear(); }
 let floorMaps: { map: CanvasTexture; bump: CanvasTexture; roughness: CanvasTexture } | undefined;
 // World/Room owns this shared resource for the lifetime of the three zones.
 export function sharedFloor() {
@@ -59,7 +69,7 @@ export function surfaceTexture(kind: 'concrete' | 'floor') {
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.repeat.set(kind === 'floor' ? 9 : 3, kind === 'floor' ? 13 : 1);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   return texture;
 }
 
@@ -75,7 +85,7 @@ export function surfaceDetails(albedo: CanvasTexture) {
   ctx.putImageData(pixels, 0, 0);
   const bump = new CanvasTexture(canvas);
   bump.wrapS = bump.wrapT = RepeatWrapping; bump.repeat.copy(albedo.repeat);
-  bump.colorSpace = NoColorSpace; bump.anisotropy = 4;
+  bump.colorSpace = NoColorSpace; bump.anisotropy = 8;
   const roughCanvas = document.createElement('canvas'); roughCanvas.width = roughCanvas.height = 512;
   const roughCtx = roughCanvas.getContext('2d')!;
   roughCtx.fillStyle = '#9b9b9b'; roughCtx.fillRect(0, 0, 512, 512);
@@ -136,6 +146,6 @@ export function labelTexture(text: string, color = '#b4c3bd', width = 1024) {
   const size = Math.min(base, base * (canvas.width - 32) / Math.max(ctx.measureText(text).width, 1));
   ctx.font = `600 ${size}px Bahnschrift, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, canvas.width / 2, canvas.height / 2);
-  const texture = new CanvasTexture(canvas); texture.colorSpace = SRGBColorSpace;
+  const texture = new CanvasTexture(canvas); texture.colorSpace = SRGBColorSpace; texture.anisotropy = 8;
   return texture;
 }

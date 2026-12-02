@@ -10,8 +10,8 @@ type V3 = [number, number, number];
 export type BoxInstance = { position: V3; size: V3; rotation?: V3 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function BoxInstances({ items, color = '#4d5755', metal = 0.7, roughness = 0.48, glow, shadow = false, raycast }: {
-  items: BoxInstance[]; color?: string; metal?: number; roughness?: number; glow?: string; shadow?: boolean; raycast?: InstancedMesh['raycast'];
+export function BoxInstances({ items, color = '#4d5755', metal = 0.7, roughness = 0.48, glow, shadow = false, raycast, geometry = UNIT_BOX }: {
+  items: BoxInstance[]; color?: string; metal?: number; roughness?: number; glow?: string; shadow?: boolean; raycast?: InstancedMesh['raycast']; geometry?: BufferGeometry;
 }) {
   const ref = useRef<InstancedMesh>(null);
   const material = useMemo(() => new MeshStandardMaterial(), []);
@@ -29,7 +29,7 @@ export function BoxInstances({ items, color = '#4d5755', metal = 0.7, roughness 
   }, [items, material]);
   useEffect(() => () => { material.dispose(); }, [material]);
   useEffect(() => { const mesh = ref.current; return () => { mesh?.dispose(); }; }, [material, items.length]);
-  return <instancedMesh ref={ref} args={[UNIT_BOX, material, items.length]} matrixAutoUpdate={false} castShadow={shadow} receiveShadow dispose={null} raycast={raycast} />;
+  return <instancedMesh ref={ref} args={[geometry, material, items.length]} matrixAutoUpdate={false} castShadow={shadow} receiveShadow dispose={null} raycast={raycast} />;
 }
 
 function Cable({ points, radius = 0.045, color = '#1e282a' }: { points: V3[]; radius?: number; color?: string }) {
@@ -43,13 +43,13 @@ function Fan({ side, z }: { side: number; z: number }) {
   const powered = useGame(s => s.progress.power);
   const blades = useMemo<BoxInstance[]>(() => Array.from({ length: 7 }, (_, i) => {
     const a = i * Math.PI * 2 / 7;
-    return { position: [Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0], size: [0.7, 0.2, 0.04], rotation: [0.4, 0, a + 0.3] };
+    return { position: [Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0], size: [0.6, 0.24, 0.035], rotation: [0, 0, a] };
   }), []);
   useFrame((_, dt) => { if (rotor.current && isSceneVisible(rotor.current) && !reduced && useGame.getState().phase !== 'paused') rotor.current.rotation.z += dt * (powered ? 2.1 : 0.22); });
   return <group position={[side * 8.48, 4.65, z]} rotation={[0, -side * Math.PI / 2, 0]}>
     <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.88, 0.88, 0.15, 32]} /><meshStandardMaterial color="#101c23" roughness={0.7} /></mesh>
     <mesh><torusGeometry args={[0.83, 0.09, 8, 36]} /><meshStandardMaterial color="#626d65" metalness={0.8} roughness={0.4} /></mesh>
-    <group ref={rotor}><BoxInstances items={blades} color="#60706d" /><mesh><sphereGeometry args={[0.17, 12, 8]} /><meshStandardMaterial color="#252f30" metalness={0.8} roughness={0.3} /></mesh></group>
+    <group ref={rotor}><BoxInstances items={blades} color="#8d9c95" metal={0.55} roughness={0.4} /><mesh><sphereGeometry args={[0.17, 12, 8]} /><meshStandardMaterial color="#252f30" metalness={0.8} roughness={0.3} /></mesh></group>
     <BoxInstances color="#2f3a3b" items={Array.from({ length: 9 }, (_, i) => ({ position: [(i - 4) * 0.17, 0, 0.15], size: [0.018, 1.5, 0.018] }))} />
   </group>;
 }

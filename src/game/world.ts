@@ -9,7 +9,11 @@ export const OBJECTS = {
   door: [0, 1.8, -11.7],
 } as const;
 
+/** Cargo stacks and drums against the side walls of the Containment hall: the scene draws them inside these footprints. */
+export const HALL_PROPS = { crates: [-8.5, -7.3, 2.6, 4.95], barrels: [6.9, 8.5, 2.5, 4.4] } as const;
+
 const obstacles = [
+    HALL_PROPS.crates, HALL_PROPS.barrels,
     [-3.1, 3.1, -2.7, 3.1], // reactor base and side supports
     [-6.35, -4.65, 0.65, 2.35], // cell pedestal
     [5.1, 6.5, -2.25, -0.75], // relay

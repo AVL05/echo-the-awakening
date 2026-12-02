@@ -1,5 +1,19 @@
 # Rendimiento · actualización del 28 de octubre de 2026
 
+## Detalle de superficie en Contención · 2 de diciembre de 2026
+
+Cambio gráfico de la sala de Contención sin modelos ni descargas nuevas: zócalos con franjas de aviso, sombreado de contacto en paredes y techo, estarcidos y manchas en el suelo, marcos de panel, cajas de empalme, bridas y soportes en las tuberías, pilas de cajas y bidones, balizas sobre la compuerta, halos en las tiras emisivas, bordes biselados en los elementos duros, aspas de ventilador corregidas y un relleno de luz ambiente algo mayor solo mientras el jugador está en esta sala. El perfil Bajo recibe únicamente los marcados horneados; Portátil, Medio y Alto añaden el resto, y los haces de luz siguen limitados a Medio y Alto con efectos activados. Los textos 3D y el suelo usan anisotropía 8.
+
+Medición en Edge sin ventana (Windows, GPU integrada Intel gen-12lp), WebGL 2, 1440×900, cinco cámaras fijas, 90 fotogramas por cámara y dos pasadas alternando la versión anterior y la nueva. Es una comparación relativa en este equipo: **no** es una medición de la RTX 3050 ni de otra GPU dedicada.
+
+| Perfil | Llamadas de dibujo (antes → después) | Triángulos (antes → después) | Mediana de fotograma, media de las cinco cámaras |
+| --- | --- | --- | --- |
+| Portátil | 97–194 → 107–207 | 13,6–30,7 mil → 21,4–41,5 mil | 9,5 ms → 9,4 ms |
+| Medio | 136–237 → 149–252 | 17,9–35,4 mil → 33,3–53,6 mil | 10,6 ms → 10,7 ms |
+
+El coste añadido es de 10–15 llamadas de dibujo por cámara y 8–20 mil triángulos; el tiempo de fotograma no cambia dentro del ruido de esta medición (el p95 varía entre pasadas). WebGPU renderiza el mismo resultado sin errores de consola en una captura. Queda pendiente confirmar los tiempos en el portátil con la RTX 3050 y en el equipo gaming.
+
+
 Esta iteración se implementa sin ejecutar tests, navegadores ni benchmarks, por petición del usuario. La validación se limita a TypeScript, lint y compilación sin lifecycle scripts. No hay nuevas mediciones de FPS, p95, consumo ni carga; 60 FPS estables y un mínimo deseado de 30 FPS son objetivos pendientes de comprobar en el equipo real.
 
 ## Cambios y límites de esta iteración
