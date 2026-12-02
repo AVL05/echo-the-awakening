@@ -12,6 +12,7 @@ import { GRAPHICS } from '../game/graphics';
 import { aiIsBusy, useEchoAi } from '../ai/controller';
 import { prepareScene, schedulePreparation } from './preparation';
 import EscapeProps from './EscapeProps';
+import LabDetail from './LabDetail';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function Hit({ target, position = [0, 1.5, 0], size = [1.2, 1.5, 1.2] }: { target: Target; position?: [number, number, number]; size?: [number, number, number] }) {
@@ -137,12 +138,13 @@ function Laboratory() {
   const benchPanels = useMemo<BoxInstance[]>(() => [-1.4, 0, 1.4].map(x => ({ position: [x, 0.7, -24.96], size: [1.2, 0.92, 0.08] })), []);
   const benchFittings = useMemo<BoxInstance[]>(() => [-1.4, 0, 1.4].flatMap(x => [{ position: [x, 1.01, -24.89] as [number, number, number], size: [0.32, 0.045, 0.08] as [number, number, number] }, ...Array.from({ length: 5 }, (_, i) => ({ position: [x - 0.38 + i * 0.19, 0.45, -24.89] as [number, number, number], size: [0.09, 0.22, 0.03] as [number, number, number] }))]), []);
   return <>
-    <Box position={[0, 0.65, -27]} size={[4.4, 1.3, 4]} color="#3d5156" />
-    <Box position={[0, 1.35, -27]} size={[4.5, 0.12, 4.1]} color="#a8b5b0" rough={0.3} />
+    <LabDetail />
+    <Box bevel position={[0, 0.65, -27]} size={[4.4, 1.3, 4]} color="#3d5156" />
+    <Box bevel position={[0, 1.35, -27]} size={[4.5, 0.12, 4.1]} color="#a8b5b0" rough={0.3} />
     <BoxInstances items={benchPanels} color="#263e47" metal={0.55} roughness={0.52} />
     <BoxInstances items={benchFittings} color="#92a39a" metal={0.7} />
     <Sign position={[0, 0.77, -24.89]} text={signs.cultures} size={[0.95, 0.17]} color="#d3d4bc" />
-    <Box position={[0, 4.3, -27]} size={[4.8, 0.3, 1]} color="#3b5258" />
+    <Box bevel position={[0, 4.3, -27]} size={[4.8, 0.3, 1]} color="#3b5258" />
     {[-1.8, 1.8].map(x => <Box key={x} position={[x, 5.3, -27]} size={[0.08, 1.8, 0.08]} color="#89988e" />)}
     <Box position={[0, 4.12, -27]} size={[3.8, 0.04, 0.5]} glow="#a7bfb6" />
     {[-1.25, 0, 1.25].map((x, i) => <group key={x} position={[x, 0, -27]}>
@@ -154,14 +156,14 @@ function Laboratory() {
     </group>)}
     <BoxInstances items={labEquipment} color="#32464d" />
     {signs.valves.map((name, i) => <group key={i} position={[-7.2, 0, -22 - i * 5]}>
-      <Box position={[0, 0.9, 0]} size={[1.65, 1.8, 1.5]} color="#5d7375" />
-      <Box position={[0, 1.85, 0]} size={[1.7, 0.12, 1.6]} color="#b5bfb0" />
+      <Box bevel position={[0, 0.9, 0]} size={[1.65, 1.8, 1.5]} color="#5d7375" />
+      <Box bevel position={[0, 1.85, 0]} size={[1.7, 0.12, 1.6]} color="#b5bfb0" />
       <mesh position={[0, 1.5, 0.82]} rotation={[0, 0, -dials[i] * 0.55]}><torusGeometry args={[0.29, 0.055, 8, 20]} /><meshStandardMaterial color={solved ? '#a8d7b6' : '#c2aa7a'} metalness={0.7} roughness={0.4} /><Box position={[0, 0, 0]} size={[0.5, 0.055, 0.055]} color="#b5aa8c" /></mesh>
       <Sign text={`${i + 1} / ${name}  [ ${dials[i]} ]`} position={[0, 2.25, 0.82]} size={[2, 0.3]} color="#bed1bf" />
       <Sign text={`${i + 1} / ${name}`} position={[2.4, 0.02, 0.2]} rotation={[-Math.PI / 2, 0, 0]} size={[1.65, 0.3]} color="#acb8aa" />
       <Hit target={`valve:${i}` as Target} position={[0, 1.25, 0]} size={[1.85, 2.1, 1.85]} />
     </group>)}
-    <group position={[-7.2, 0, -24.5]}><Box position={[0, 1.2, 0]} size={[.8, 1.8, .45]} color="#283e42" /><Sign position={[0, 1.9, .25]} text={signs.check} size={[1.1, .22]} /><Sign position={[0, 1.5, .25]} text={`C / R / A   ${dials.join(' / ')}`} size={[1.15, .25]} /><mesh position={[0, 1.2, .26]} userData={{ interact: 'lab-validator' }}><boxGeometry args={[.7, .4, .12]} /><meshStandardMaterial color={solved ? '#a6d9c6' : '#d5b185'} /></mesh></group>
+    <group position={[-7.2, 0, -24.5]}><Box bevel position={[0, 1.2, 0]} size={[.8, 1.8, .45]} color="#283e42" /><Sign position={[0, 1.9, .25]} text={signs.check} size={[1.1, .22]} /><Sign position={[0, 1.5, .25]} text={`C / R / A   ${dials.join(' / ')}`} size={[1.15, .25]} /><mesh position={[0, 1.2, .26]} userData={{ interact: 'lab-validator' }}><boxGeometry args={[.7, .4, .12]} /><meshStandardMaterial color={solved ? '#a6d9c6' : '#d5b185'} /></mesh></group>
     <Sign position={[0, 5.9, -36.65]} text={signs.conservation} size={[4, 0.4]} color="#a7c0bd" />
     <StoryTerminal zone="lab" position={[4.5, 0, -32.5]} />
     <Records zone="lab" /><EscapeProps zone="lab" /><Gate z={-37} open={solved && opticsSolved} />
