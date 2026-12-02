@@ -8,7 +8,7 @@ import { HALL_PROPS } from '../game/world';
 export type V3 = [number, number, number];
 export type Decal = { position: V3; rotation: V3; size: [number, number]; uv?: readonly [number, number, number, number]; repeat?: number; flipV?: boolean };
 
-const HALF_PI = Math.PI / 2;
+export const HALF_PI = Math.PI / 2;
 const SIDES = [-1, 1] as const;
 /** Inner wall faces, panel faces, ceiling underside and the end walls of the hall, in metres. */
 export const HALL = { wall: 8.75, panelFace: 8.59, ceiling: 7.75, front: -11.65, back: 12.8, bays: [-10, -6, -2, 2, 6, 10] } as const;
@@ -19,9 +19,9 @@ const DOOR_WALL = { z: -11.66, center: 5.275, width: 6.65, panels: [3.5, 6.9] } 
 /** Cells of the paint atlas as [u0, v0, u1, v1]; v grows upward. */
 export const PAINT = { number: [0, 0.5, 0.5, 1], arrow: [0.5, 0.5, 1, 1], streak: [0, 0, 0.5, 0.5], stain: [0.5, 0, 1, 0.5] } as const;
 /** Rows of the strip sheet: hazard stripes on top, a dashed lane line below. */
-const STRIPS = { hazard: [0, 0.5, 1, 1], dash: [0, 0, 1, 0.5] } as const;
+export const STRIPS = { hazard: [0, 0.5, 1, 1], dash: [0, 0, 1, 0.5] } as const;
 
-function seeded(seed: number) {
+export function seeded(seed: number) {
   let state = seed >>> 0;
   return () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
 }
@@ -193,22 +193,22 @@ function wear(ctx: CanvasRenderingContext2D, x: number, y: number, width: number
   ctx.restore();
 }
 
-export function stripTexture() {
+export function stripTexture(paint = '#b8913d') {
   const { canvas, ctx } = paintCanvas(512, 256), random = seeded(21);
   ctx.fillStyle = '#1a1d1c'; ctx.fillRect(0, 0, 512, 128);
-  ctx.fillStyle = '#b8913d';
+  ctx.fillStyle = paint;
   for (let x = -128; x < 640; x += 128) { ctx.beginPath(); ctx.moveTo(x, 128); ctx.lineTo(x + 64, 128); ctx.lineTo(x + 192, 0); ctx.lineTo(x + 128, 0); ctx.fill(); }
   wear(ctx, 0, 0, 512, 128, random, 260);
-  ctx.fillStyle = '#b8913d'; ctx.fillRect(0, 150, 300, 56);
+  ctx.fillStyle = paint; ctx.fillRect(0, 150, 300, 56);
   wear(ctx, 0, 150, 300, 56, random, 120);
   return finish(canvas, true);
 }
 
-export function paintTexture() {
+export function paintTexture(number = '07') {
   const { canvas, ctx } = paintCanvas(1024, 1024), random = seeded(33);
   const paint = '#cfae74';
   ctx.fillStyle = paint; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 400px Bahnschrift, "Arial Narrow", sans-serif';
-  ctx.fillText('07', 256, 270); wear(ctx, 0, 0, 512, 512, random, 700);
+  ctx.fillText(number, 256, 270); wear(ctx, 0, 0, 512, 512, random, 700);
   ctx.fillStyle = paint; ctx.beginPath();
   ctx.moveTo(768, 60); ctx.lineTo(940, 300); ctx.lineTo(830, 300); ctx.lineTo(768, 210); ctx.lineTo(706, 300); ctx.lineTo(596, 300); ctx.fill();
   ctx.beginPath(); ctx.moveTo(768, 250); ctx.lineTo(940, 490); ctx.lineTo(830, 490); ctx.lineTo(768, 400); ctx.lineTo(706, 490); ctx.lineTo(596, 490); ctx.fill();

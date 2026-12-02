@@ -1,5 +1,17 @@
 # Rendimiento · actualización del 28 de octubre de 2026
 
+## Detalle de superficie en el laboratorio · 2 de diciembre de 2026
+
+Misma pasada que en Contención, sin modelos ni descargas: zócalo con franjas cian y contorno discontinuo alrededor de la mesa de cultivos, sombreado de contacto en paredes y techo, número y manchas en el suelo, tiras de luz de fondo entre las filas de paneles con su resplandor, raíles, pantallas y luces de estado en los armarios de equipos, conductos y soportes bajo el techo, tubos de alimentación sobre los cultivos, halos verdes tras los tanques, botellas de gas contra la pared de la esclusa (con colisión en `world.ts`), bordes biselados en los elementos principales y un panel óptico más legible con la etiqueta de la lente ya sin tapar. El perfil Bajo recibe solo los marcados horneados. Mismo método y mismas limitaciones que en Contención: Edge sin ventana, GPU integrada Intel, WebGL 2, seis cámaras fijas, dos pasadas alternando; **no** es una medición de la RTX 3050.
+
+| Perfil | Llamadas de dibujo (antes → después) | Triángulos (antes → después) | Mediana de fotograma, media de las seis cámaras |
+| --- | --- | --- | --- |
+| Portátil | 50–178 → 60–194 | 2,8–13,0 mil → 5,7–18,1 mil | 8,2 ms → 8,5 ms |
+| Medio | 80–291 → 91–307 | 3,5–29,3 mil → 8,6–38,1 mil | 8,9 ms → 9,0 ms |
+
+El coste añadido es de 10–16 llamadas de dibujo y 3–9 mil triángulos por cámara; la mediana de fotograma sube unas décimas de milisegundo, dentro del ruido de esta medición. WebGPU renderiza el mismo resultado sin errores de consola. Pendiente: confirmar los tiempos en la RTX 3050 y en el equipo gaming.
+
+
 ## Detalle de superficie en Contención · 2 de diciembre de 2026
 
 Cambio gráfico de la sala de Contención sin modelos ni descargas nuevas: zócalos con franjas de aviso, sombreado de contacto en paredes y techo, estarcidos y manchas en el suelo, marcos de panel, cajas de empalme, bridas y soportes en las tuberías, pilas de cajas y bidones, balizas sobre la compuerta, halos en las tiras emisivas, bordes biselados en los elementos duros, aspas de ventilador corregidas y un relleno de luz ambiente algo mayor solo mientras el jugador está en esta sala. El perfil Bajo recibe únicamente los marcados horneados; Portátil, Medio y Alto añaden el resto, y los haces de luz siguen limitados a Medio y Alto con efectos activados. Los textos 3D y el suelo usan anisotropía 8.

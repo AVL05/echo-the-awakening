@@ -36,7 +36,8 @@ function OpticalBench() {
     return { position: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, .64], size: [Math.max(.035, Math.abs(a[0] - b[0])), Math.max(.035, Math.abs(a[1] - b[1])), .025] };
   });
   return <group position={[0, 1, -34]}>
-    <Box position={[0, .5, .3]} size={[3.4, 2.4, .15]} color="#182c31" />
+    <Box bevel position={[0, .5, .3]} size={[3.4, 2.4, .15]} color="#27474e" metal={.3} />
+    {[-0.69, 1.69].map(y => <Box key={y} position={[0, y, .39]} size={[3.2, .035, .02]} glow="#3f8fa0" />)}
     <BoxInstances items={[-.6, 0, .6].flatMap(x => [
       { position: [x, .9, .4], size: [.015, 1.8, .02] },
       { position: [0, .2 + x, .4], size: [2.9, .015, .02] },
@@ -49,7 +50,7 @@ function OpticalBench() {
     {e.lensInstalled && <BoxInstances items={segments} color={beam.human ? '#5edbb7' : '#e9b468'} glow={beam.human ? '#5edbb7' : '#e9b468'} raycast={() => {}} />}
     <mesh position={point([-1, 1])} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[.13, .13, .2, 12]} /><meshStandardMaterial color="#adbdad" metalness={.8} emissive={e.lensInstalled ? '#a6d9c6' : '#000000'} /></mesh>
     {[1, 2].map(x => <mesh key={x} position={[point([x, 3])[0], .2, .54]}><boxGeometry args={[.27, .22, .12]} /><meshStandardMaterial color={x === 2 ? '#84bba6' : '#b99169'} emissive={e.lensInstalled && beam.human && x === 2 ? '#67c9a3' : '#000000'} emissiveIntensity={1.5} /></mesh>)}
-    <Sign position={[-1.3, 1.1, .55]} text={signs.lens} size={[.48, .18]} />
+    <Sign position={[-1.5, 1.4, .55]} text={signs.lens} size={[.48, .18]} />
     <Sign position={[-.3, -.04, .55]} text="ECHO" size={[.5, .18]} color="#d5b185" />
     <Sign position={[.4, -.04, .55]} text={signs.human} size={[.6, .18]} color="#a6d9c6" />
   </group>;
