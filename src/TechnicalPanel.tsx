@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { closeTechnical, openTechnical } from './game/actions';
 import { LoadBoundary } from './Boot';
 import Modal from './Modal';
+import { useText } from './i18n/react';
 
 const BehindSystem = lazy(() => import('./BehindSystem'));
 
@@ -10,5 +11,6 @@ export function useTechnicalRoute() {
 }
 
 export default function TechnicalPanel({ withoutGame = false }: { withoutGame?: boolean }) {
-  return <LoadBoundary><Suspense fallback={<Modal label="Behind the System" onEscape={closeTechnical}><p role="status">Cargando el apartado técnico…</p><button onClick={closeTechnical}>Volver</button></Modal>}><BehindSystem withoutGame={withoutGame} /></Suspense></LoadBoundary>;
+  const text = useText().ui.app;
+  return <LoadBoundary><Suspense fallback={<Modal label="Behind the System" onEscape={closeTechnical}><p role="status">{text.technicalLoading}</p><button onClick={closeTechnical}>{text.back}</button></Modal>}><BehindSystem withoutGame={withoutGame} /></Suspense></LoadBoundary>;
 }

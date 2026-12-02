@@ -4,6 +4,7 @@ import { AdditiveBlending, DoubleSide, Group, Mesh, Object3D } from 'three';
 import { useGame, type Target } from '../game/store';
 import { DOCUMENTS, type DocumentId, type Zone } from '../game/story';
 import { Box, Sign } from './Room';
+import { useText } from '../i18n/react';
 import { BoxInstances, type BoxInstance } from './Industrial';
 import { floorOcclusion, sharedFloor } from './materials';
 import { isSceneVisible, suspendHiddenUpdates } from './visibility';
@@ -13,26 +14,27 @@ import { prepareScene, schedulePreparation } from './preparation';
 import EscapeProps from './EscapeProps';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const VALVES = ['CONTENCIÓN', 'REFRIGERACIÓN', 'ANÁLISIS'];
 function Hit({ target, position = [0, 1.5, 0], size = [1.2, 1.5, 1.2] }: { target: Target; position?: [number, number, number]; size?: [number, number, number] }) {
   return <mesh position={position} userData={{ interact: target }}><boxGeometry args={size} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>;
 }
 
 function Records({ zone }: { zone: Zone }) {
+  const world = useText().world;
   const documents = useGame(s => s.progress.story.documents);
   return <>{(Object.entries(DOCUMENTS) as [DocumentId, typeof DOCUMENTS[DocumentId]][]).filter(([, doc]) => doc.zone === zone).map(([id, doc]) => <group key={id} position={[doc.position[0], 0, doc.position[2]]}>
     <Box position={[0, 0.5, 0]} size={[1.1, 1, 0.85]} color="#293737" />
     <Box position={[0, 1.1, 0]} size={[1.18, 0.08, 0.95]} color="#a6aba0" rough={0.35} />
     <Box position={[0, 1.17, 0]} size={[0.7, 0.025, 0.52]} glow={documents.includes(id) ? '#476b62' : '#b89663'} />
-    <Sign position={[0, 0.78, 0.44]} text={doc.code} size={[0.94, 0.23]} color="#d6cdb7" />
+    <Sign position={[0, 0.78, 0.44]} text={world.documents[id].code} size={[0.94, 0.23]} color="#d6cdb7" />
     <Box position={[0, 1.75, -0.035]} size={[1.95, 0.35, 0.05]} color="#15272d" metal={0.2} />
     <Box position={[-0.88, 1.46, -0.035]} size={[0.035, 0.6, 0.035]} color="#63746e" />
-    <Sign position={[0, 1.75, 0]} text={documents.includes(id) ? 'REGISTRO LEÍDO' : doc.title.replace(/^\d{2}:\d{2} · /, '')} size={[1.8, 0.22]} color="#e0d3b5" />
+    <Sign position={[0, 1.75, 0]} text={documents.includes(id) ? world.signs.recordRead : world.documents[id].title.replace(/^\d{2}:\d{2} · /, '')} size={[1.8, 0.22]} color="#e0d3b5" />
     <Hit target={`doc:${id}`} position={[0, 1.28, 0]} size={[1.2, 1.2, 1]} />
   </group>)}</>;
 }
 
 function Gate({ z, open, final = false }: { z: number; open: boolean; final?: boolean }) {
+  const signs = useText().world.signs;
   const left = useRef<Group>(null), right = useRef<Group>(null);
   useFrame((_, delta) => {
     if (!isSceneVisible(left.current) || useGame.getState().phase === 'paused') return;
@@ -52,8 +54,8 @@ function Gate({ z, open, final = false }: { z: number; open: boolean; final?: bo
       </group>
     </group>)}
     <Box position={[0, 5.7, 0]} size={[3.6, 3, 0.6]} color="#37454a" />
-    <Sign text={final ? 'SALIDA / SUPERFICIE' : 'NÚCLEO / ECHO'} position={[0, 5, 0.33]} size={[3.2, 0.6]} />
-    <Sign text={open ? 'CONTROL HUMANO / AUTORIZADO' : final ? 'DECISIÓN PENDIENTE' : 'CIRCUITO SIN VALIDAR'} position={[0, 4.45, 0.35]} size={[2.8, 0.3]} color="#cbb993" />
+    <Sign text={final ? signs.exit : signs.core} position={[0, 5, 0.33]} size={[3.2, 0.6]} />
+    <Sign text={open ? signs.humanControl : final ? signs.pending : signs.unvalidated} position={[0, 4.45, 0.35]} size={[2.8, 0.3]} color="#cbb993" />
     {!open && <Hit target={final ? 'exit-gate' : 'lab-gate'} position={[0, 2, 0.4]} size={[3.5, 4, 0.2]} />}
     {[-1, 1].map(side => <Box key={side} position={[side * 1.85, 2, -2.4]} size={[0.2, 4, 4.8]} color="#303c3e" />)}
     <Box position={[0, -0.1, -2.5]} size={[3.7, 0.2, 5]} color="#3c4849" metal={0.7} rough={0.35} />
@@ -64,6 +66,7 @@ function Gate({ z, open, final = false }: { z: number; open: boolean; final?: bo
 }
 
 function Shell({ center, core = false }: { center: number; core?: boolean }) {
+  const signs = useText().world.signs;
   const tier = useGame(s => s.tier);
   const status = useGame(s => core ? s.progress.story.protocol : s.progress.story.labSolved ? 'stable' : 'none');
   const accent = status === 'erase' ? '#637e7e' : status === 'preserve' ? '#d9bc84' : status === 'stable' ? '#b3dbc7' : core ? '#90b8b3' : '#92c5d8';
@@ -94,7 +97,7 @@ function Shell({ center, core = false }: { center: number; core?: boolean }) {
       <Box position={[side * 9, core ? 4.5 : 3.3, center]} size={[0.5, core ? 9 : 6.6, 20]} color={core ? '#253239' : '#5e6f70'} metal={0.25} />
       <Box position={[side * 8.65, 0.5, center]} size={[0.09, 0.045, 19]} glow={core ? '#987e56' : '#749a9e'} />
       <Box position={[side * 5.4, 3.2, center + 10]} size={[7.2, 6.4, 0.6]} color={core ? '#28383c' : '#526568'} metal={0.2} />
-      <Sign text={core ? 'MNEMOSYNE / 17' : 'INVESTIGACIÓN / 08'} position={[side * 8.64, 4.2, center]} rotation={[0, side * -Math.PI / 2, 0]} size={[5, 0.8]} color={core ? '#aba18c' : '#adc6c4'} />
+      <Sign text={core ? 'MNEMOSYNE / 17' : signs.research} position={[side * 8.64, 4.2, center]} rotation={[0, side * -Math.PI / 2, 0]} size={[5, 0.8]} color={core ? '#aba18c' : '#adc6c4'} />
       <Box position={[side * 5, core ? 8.07 : 5.97, center]} size={[0.5, 0.12, 12.5]} color="#203138" />
     </group>)}
     <Box position={[0, 5.6, center + 10]} size={[3.6, 3, 0.6]} color="#32434a" />
@@ -111,6 +114,7 @@ function Shell({ center, core = false }: { center: number; core?: boolean }) {
 }
 
 function StoryTerminal({ zone, position }: { zone: 'lab' | 'core'; position: [number, number, number] }) {
+  const signs = useText().world.signs;
   const hologram = useRef<Mesh>(null);
   const isolated = useGame(s => s.progress.story.protocol === 'erase');
   useFrame((_, delta) => { if (hologram.current && isSceneVisible(hologram.current) && !isolated && !reduced && useGame.getState().phase !== 'paused') hologram.current.rotation.y += delta * 0.22; });
@@ -119,12 +123,13 @@ function StoryTerminal({ zone, position }: { zone: 'lab' | 'core'; position: [nu
     <Box position={[0, 1.15, 0]} size={[2.6, 0.15, 1.3]} color="#748783" />
     <Box position={[0, 1.24, 0]} size={[2, 0.03, 0.8]} glow="#557f77" />
     <mesh ref={hologram} visible={!isolated} position={[zone === 'core' ? -0.82 : 0, 1.8, 0]}><icosahedronGeometry args={[zone === 'core' ? 0.24 : 0.4, 1]} /><meshBasicMaterial color="#9acdbb" wireframe transparent opacity={0.65} /></mesh>
-    <Sign position={[0, 1.35, 0.72]} text={isolated ? 'SIN ENLACE / AUXILIAR' : zone === 'lab' ? 'ECHO / CIRCUITO' : 'ECHO / MEMORIA'} size={[1.9, 0.22]} color="#c7dfd1" />
+    <Sign position={[0, 1.35, 0.72]} text={isolated ? signs.isolated : zone === 'lab' ? signs.echoCircuit : signs.echoMemory} size={[1.9, 0.22]} color="#c7dfd1" />
     <Hit target={`${zone}-terminal`} size={[2.6, 2.4, 1.4]} />
   </group>;
 }
 
 function Laboratory() {
+  const signs = useText().world.signs;
   const dials = useGame(s => s.progress.story.dials);
   const solved = useGame(s => s.progress.story.labSolved);
   const opticsSolved = useGame(s => s.progress.story.escape.opticsSolved);
@@ -136,7 +141,7 @@ function Laboratory() {
     <Box position={[0, 1.35, -27]} size={[4.5, 0.12, 4.1]} color="#a8b5b0" rough={0.3} />
     <BoxInstances items={benchPanels} color="#263e47" metal={0.55} roughness={0.52} />
     <BoxInstances items={benchFittings} color="#92a39a" metal={0.7} />
-    <Sign position={[0, 0.77, -24.89]} text="CULTIVOS / 03" size={[0.95, 0.17]} color="#d3d4bc" />
+    <Sign position={[0, 0.77, -24.89]} text={signs.cultures} size={[0.95, 0.17]} color="#d3d4bc" />
     <Box position={[0, 4.3, -27]} size={[4.8, 0.3, 1]} color="#3b5258" />
     {[-1.8, 1.8].map(x => <Box key={x} position={[x, 5.3, -27]} size={[0.08, 1.8, 0.08]} color="#89988e" />)}
     <Box position={[0, 4.12, -27]} size={[3.8, 0.04, 0.5]} glow="#a7bfb6" />
@@ -148,7 +153,7 @@ function Laboratory() {
       <Sign position={[0, 1.53, 0.44]} text={`0${i + 1}`} size={[0.22, 0.1]} color="#b6c4b5" />
     </group>)}
     <BoxInstances items={labEquipment} color="#32464d" />
-    {VALVES.map((name, i) => <group key={name} position={[-7.2, 0, -22 - i * 5]}>
+    {signs.valves.map((name, i) => <group key={i} position={[-7.2, 0, -22 - i * 5]}>
       <Box position={[0, 0.9, 0]} size={[1.65, 1.8, 1.5]} color="#5d7375" />
       <Box position={[0, 1.85, 0]} size={[1.7, 0.12, 1.6]} color="#b5bfb0" />
       <mesh position={[0, 1.5, 0.82]} rotation={[0, 0, -dials[i] * 0.55]}><torusGeometry args={[0.29, 0.055, 8, 20]} /><meshStandardMaterial color={solved ? '#a8d7b6' : '#c2aa7a'} metalness={0.7} roughness={0.4} /><Box position={[0, 0, 0]} size={[0.5, 0.055, 0.055]} color="#b5aa8c" /></mesh>
@@ -156,14 +161,15 @@ function Laboratory() {
       <Sign text={`${i + 1} / ${name}`} position={[2.4, 0.02, 0.2]} rotation={[-Math.PI / 2, 0, 0]} size={[1.65, 0.3]} color="#acb8aa" />
       <Hit target={`valve:${i}` as Target} position={[0, 1.25, 0]} size={[1.85, 2.1, 1.85]} />
     </group>)}
-    <group position={[-7.2, 0, -24.5]}><Box position={[0, 1.2, 0]} size={[.8, 1.8, .45]} color="#283e42" /><Sign position={[0, 1.9, .25]} text="COMPROBAR" size={[1.1, .22]} /><Sign position={[0, 1.5, .25]} text={`C / R / A   ${dials.join(' / ')}`} size={[1.15, .25]} /><mesh position={[0, 1.2, .26]} userData={{ interact: 'lab-validator' }}><boxGeometry args={[.7, .4, .12]} /><meshStandardMaterial color={solved ? '#a6d9c6' : '#d5b185'} /></mesh></group>
-    <Sign position={[0, 5.9, -36.65]} text="CONSERVACIÓN NEURAL" size={[4, 0.4]} color="#a7c0bd" />
+    <group position={[-7.2, 0, -24.5]}><Box position={[0, 1.2, 0]} size={[.8, 1.8, .45]} color="#283e42" /><Sign position={[0, 1.9, .25]} text={signs.check} size={[1.1, .22]} /><Sign position={[0, 1.5, .25]} text={`C / R / A   ${dials.join(' / ')}`} size={[1.15, .25]} /><mesh position={[0, 1.2, .26]} userData={{ interact: 'lab-validator' }}><boxGeometry args={[.7, .4, .12]} /><meshStandardMaterial color={solved ? '#a6d9c6' : '#d5b185'} /></mesh></group>
+    <Sign position={[0, 5.9, -36.65]} text={signs.conservation} size={[4, 0.4]} color="#a7c0bd" />
     <StoryTerminal zone="lab" position={[4.5, 0, -32.5]} />
     <Records zone="lab" /><EscapeProps zone="lab" /><Gate z={-37} open={solved && opticsSolved} />
   </>;
 }
 
 function MemoryCore() {
+  const signs = useText().world.signs;
   const protocol = useGame(s => s.progress.story.protocol);
   const archive = useGame(s => s.progress.story.archiveVerified);
   const ring = useRef<Group>(null);
@@ -203,7 +209,7 @@ function MemoryCore() {
       {life && <mesh raycast={() => {}}><sphereGeometry args={[1.6, 20, 16]} /><meshBasicMaterial color="#8fc5ad" transparent opacity={0.025} depthWrite={false} blending={AdditiveBlending} /></mesh>}
     </group>
     <pointLight position={[0, 4.2, -49]} color="#86ceb3" intensity={life ? archive ? 70 : 40 : 0} distance={16} />
-    <Sign position={[0, 7.1, -46.55]} text={life ? '17 / SEÑALES EN CONSERVACIÓN' : '00 / ARCHIVO ELIMINADO'} size={[4, 0.4]} color="#bec7a6" />
+    <Sign position={[0, 7.1, -46.55]} text={life ? signs.preserved : signs.erased} size={[4, 0.4]} color="#bec7a6" />
     <StoryTerminal zone="core" position={[0, 0, -44.5]} />
     <Records zone="core" /><EscapeProps zone="core" /><Gate z={-61} open={protocol !== 'none'} final />
     <Box position={[0, 2.1, -66.1]} size={[3.6, 4.2, 0.2]} glow="#abbcaf" />

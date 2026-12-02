@@ -17,7 +17,7 @@ with sync_playwright() as p:
         ('storage-denied', '', "Storage.prototype.getItem = () => { throw new DOMException('Denied','SecurityError') }; Storage.prototype.setItem = () => { throw new DOMException('Denied','SecurityError') }"),
     ]:
         print('CASE',name,flush=True)
-        page = browser.new_page(viewport={'width':1440, 'height':900})
+        page = browser.new_page(locale='es-ES', viewport={'width':1440, 'height':900})
         page.set_default_timeout(15000)
         errors=[]; requests=[]
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     heavy = ('/scene/', 'three.js', '@react-three', 'echo.worker', 'web-llm', 'huggingface')
     for name, size in [('phone', (390,844)), ('phone-landscape', (844,390)), ('tablet', (820,1180)), ('tablet-landscape', (1366,1024))]:
         print('CASE',name,flush=True)
-        context = browser.new_context(viewport={'width':size[0],'height':size[1]}, is_mobile=True, has_touch=True, reduced_motion='reduce')
+        context = browser.new_context(locale='es-ES', viewport={'width':size[0],'height':size[1]}, is_mobile=True, has_touch=True, reduced_motion='reduce')
         page = context.new_page(); errors=[]; requests=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('request',lambda r:requests.append(r.url))
@@ -87,7 +87,7 @@ with sync_playwright() as p:
 
     # A computer with a touch screen keeps its mouse as primary pointer: touch support and a mobile agent are ignored.
     print('CASE touch-capable-computer',flush=True)
-    page = browser.new_page(viewport={'width':1440,'height':900}, user_agent='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile Safari/537.36')
+    page = browser.new_page(locale='es-ES', viewport={'width':1440,'height':900}, user_agent='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile Safari/537.36')
     page.add_init_script("Object.defineProperty(navigator,'maxTouchPoints',{get:()=>10}); window.ontouchstart=null")
     page.goto('http://127.0.0.1:5173/?renderer=webgl',wait_until='networkidle')
     assert page.evaluate("navigator.maxTouchPoints===10 && matchMedia('(pointer: fine)').matches")

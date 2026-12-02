@@ -10,7 +10,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 os.environ['TEMP']=os.environ['TMP']=str(root/'work'/'temp')
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-webgpu'])
-    page=browser.new_page(viewport={'width':1440,'height':900},device_scale_factor=1)
+    page=browser.new_page(locale='es-ES', viewport={'width':1440,'height':900},device_scale_factor=1)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)

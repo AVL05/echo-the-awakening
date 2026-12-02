@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AdditiveBlending, BackSide, CanvasTexture, DoubleSide, Group, Mesh, MeshStandardMaterial, PointLight, SpriteMaterial, type Texture } from 'three';
 import { useGame } from '../game/store';
+import { t } from '../i18n';
+import { useText } from '../i18n/react';
 import { labelTexture, reflectionEnvironment, surfaceDetails, surfaceTexture, sharedFloor, disposeSharedFloor, floorOcclusion, UNIT_BOX } from './materials';
 import Industrial, { AtmosphericDust, BoxInstances, ReactorField, type BoxInstance } from './Industrial';
 import { isSceneVisible, suspendHiddenUpdates } from './visibility';
@@ -121,6 +123,7 @@ function Terminal() {
 }
 
 function Props() {
+  const signs = useText().world.signs;
   const cell = useGame(s => s.progress.cell), power = useGame(s => s.progress.power);
   const locker = useGame(s => s.progress.story.escape.locker);
   const battery = useRef<Group>(null);
@@ -135,7 +138,7 @@ function Props() {
     <group position={[-5.5, 0, 1.5]}>
       <Box position={[0, 0.48, 0]} size={[1.3, 0.96, 1.3]} />
       <Box position={[0, 1, 0]} size={[1.6, 0.14, 1.6]} color="#545b54" />
-      <Sign text="01 / RESERVA" position={[0, 0.7, 0.66]} size={[1.05, 0.26]} />
+      <Sign text={signs.reserve} position={[0, 0.7, 0.66]} size={[1.05, 0.26]} />
       {!cell && locker && <group ref={battery} position={[0, 1.55, 0]}>
         <mesh userData={{ interact: 'cell' }} castShadow><cylinderGeometry args={[0.18, 0.18, 0.8, 16]} /><meshStandardMaterial color="#c8c8b1" metalness={0.75} roughness={0.25} emissive="#ebae61" emissiveIntensity={0.4} /></mesh>
         {[-0.31, 0, 0.31].map(y => <mesh key={y} position={[0, y, 0]}><torusGeometry args={[0.19, 0.025, 6, 24]} /><meshBasicMaterial color="#ffc27f" /></mesh>)}
@@ -148,7 +151,7 @@ function Props() {
       <Box position={[0, 1.52, 0.62]} size={[0.95, 0.65, 0.06]} color="#101c1e" />
       <mesh position={[0, 1.5, 0.7]} userData={{ interact: 'relay' }}><boxGeometry args={[1.2, .9, 0.25]} /><meshStandardMaterial color="#152323" transparent opacity={0.15} /></mesh>
       {[0, 1, 2].map(i => <Box key={i} position={[-0.28 + i * 0.28, 1.52, 0.67]} size={[0.12, 0.37, 0.03]} glow={power ? '#7bdec5' : '#ab754b'} />)}
-      <Sign text="02 / ENERGÍA" position={[0, 0.9, 0.62]} size={[1.05, 0.26]} />
+      <Sign text={signs.energy} position={[0, 0.9, 0.62]} size={[1.05, 0.26]} />
       <pointLight position={[0, 2, 0.5]} color={power ? '#7bdec5' : '#d9a16b'} intensity={8} distance={4} />
     </group>
     {[-1, 1].map(side => <group key={side} position={[side * 7.8, 0, -6]}>
@@ -163,6 +166,7 @@ function Props() {
 }
 
 function Door() {
+  const signs = useText().world.signs;
   const left = useRef<Mesh>(null), right = useRef<Mesh>(null);
   const open = useGame(s => s.progress.door);
   const amount = useRef(open ? 1 : 0);
@@ -174,7 +178,7 @@ function Door() {
     if (right.current) right.current.position.x = 0.84 + amount.current * 1.68;
   });
   useEffect(() => {
-    if (open && useGame.getState().progress.story.zone === 'containment') set({ message: 'Compuerta autorizada. Avanza por el corredor iluminado.' });
+    if (open && useGame.getState().progress.story.zone === 'containment') set({ message: t().rules.actions.doorAuthorised });
   }, [open, set]);
   return <group position={[0, 0, -12]}>
     {[-1, 1].map(side => <group key={side}>
@@ -190,8 +194,8 @@ function Door() {
       <BoxInstances color="#ad956c" items={Array.from({ length: 5 }, (_, i) => ({ position: [-0.5 + i * 0.24, -1.87, 0.18], size: [0.13, 0.2, 0.025], rotation: [0, 0, -0.45] }))} />
     </mesh>)}
     {!open && <mesh position={[0, 1.8, 0.3]} userData={{ interact: 'door' }}><boxGeometry args={[3.2, 3.5, 0.2]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>}
-    <Sign text="SECTOR 07" position={[0, 5.0, 0.36]} size={[3.5, 0.8]} />
-    <Sign text={open ? 'ACCESO AUTORIZADO' : 'CUARENTENA'} position={[0, 4.4, 0.36]} size={[2, 0.35]} color={open ? '#a0dfcc' : '#c9a47e'} />
+    <Sign text={signs.sector} position={[0, 5.0, 0.36]} size={[3.5, 0.8]} />
+    <Sign text={open ? signs.authorized : signs.quarantine} position={[0, 4.4, 0.36]} size={[2, 0.35]} color={open ? '#a0dfcc' : '#c9a47e'} />
     <Box position={[0, 4.03, 0.3]} size={[3.3, 0.16, 0.2]} glow="#e4e4c8" />
     {[-1, 1].map(side => <Box key={side} position={[side * 1.85, 2, -2.5]} size={[0.2, 4, 5]} color="#303f3d" />)}
     <pointLight position={[0, 2.4, -2]} color="#c3e7d3" intensity={35} distance={8} />

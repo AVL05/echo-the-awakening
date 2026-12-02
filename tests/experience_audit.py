@@ -19,7 +19,7 @@ with sync_playwright() as p:
     browser_version=browser.version
     gpu=None
     for zone in ['intro','containment','lab','core']:
-        context=browser.new_context(viewport={'width':1440,'height':900},device_scale_factor=1,reduced_motion='reduce')
+        context=browser.new_context(locale='es-ES', viewport={'width':1440,'height':900},device_scale_factor=1,reduced_motion='reduce')
         page=context.new_page();errors=[];warnings=[]
         page.add_init_script(instrument)
         page.on('pageerror',lambda e:errors.append(str(e)))

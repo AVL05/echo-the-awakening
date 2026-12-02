@@ -5,6 +5,7 @@ import { traceStep } from './telemetry';
 import type { GraphicsTier, Quality } from './graphics';
 import { freshStory, type DocumentId, type Zone } from './story';
 import type { Incident, Mechanism } from './escape';
+import { onLocaleChange, t } from '../i18n';
 
 export type Phase = 'intro' | 'playing' | 'paused' | 'terminal' | 'complete' | 'document' | 'journal' | 'valve' | 'cinematic' | 'technical' | 'mechanism' | 'inventory';
 export type Cinematic = 'lab' | 'core' | 'preserve' | 'erase';
@@ -33,7 +34,7 @@ type Game = {
 export const useGame = create<Game>((set) => ({
   progress: loaded.progress, recovery: loaded.recovery, phase: 'intro', target: null,
   message: checkpointMessage(loaded.progress),
-  ready: false, labReady: false, coreReady: false, backend: 'INICIALIZANDO', quality: 'auto', tier: 'laptop', resolutionScale: 1, performanceLevel: 0, effects: true, muted: false,
+  ready: false, labReady: false, coreReady: false, backend: '', quality: 'auto', tier: 'laptop', resolutionScale: 1, performanceLevel: 0, effects: true, muted: false,
   saveFailed: false, locked: false, inputMode: 'mouse',
   activeTerminal: 'containment', document: null, valve: 0, cinematic: null, skipCinematic: false,
   mechanism: null, incident: null, powerLines: loaded.progress.story.escape.powerRouted ? '101' : '000',
@@ -43,7 +44,7 @@ export const useGame = create<Game>((set) => ({
     let saveFailed = false;
     try { writeProgress(localStorage, progress); } catch { saveFailed = true; }
     set({ progress, saveFailed, ...(progress.story.escape.powerRouted ? { powerLines: '101' } : {}) });
-    if (traceId !== undefined) traceStep(traceId, saveFailed ? 'error' : 'saved', saveFailed ? 'Almacenamiento no disponible; progreso conservado en memoria durante esta sesión.' : 'Progreso guardado en localStorage con copia de recuperación.');
+    if (traceId !== undefined) traceStep(traceId, saveFailed ? 'error' : 'saved', saveFailed ? t().rules.trace.storageUnavailable : t().rules.trace.saved);
   },
   reset: () => {
     let saveFailed = false;
@@ -52,3 +53,5 @@ export const useGame = create<Game>((set) => ({
       recovery: null, message: checkpointMessage(INITIAL) });
   },
 }));
+// Saves hold only IDs and flags, so the message on screen can be rebuilt in the new language.
+onLocaleChange(() => useGame.setState({ message: checkpointMessage(useGame.getState().progress) }));

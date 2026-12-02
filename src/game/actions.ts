@@ -1,8 +1,9 @@
 import { chime } from './audio';
 import { beginTrace, stateChanges, traceStep } from './telemetry';
 import { useGame } from './store';
-import { discover, DOCUMENTS, increment, type DocumentId, type StoryOperation, storyAction } from './story';
-import { escapeAction, ITEMS, MECHANISMS, type EscapeOperation, type ItemId, type Mechanism } from './escape';
+import { discover, increment, type DocumentId, type StoryOperation, storyAction } from './story';
+import { escapeAction, type EscapeOperation, type ItemId, type Mechanism } from './escape';
+import { t } from '../i18n';
 
 export function openPanel(phase: 'journal' | 'document' | 'valve' | 'terminal' | 'inventory' | 'mechanism') {
   useGame.getState().set({ phase, target: null });
@@ -16,9 +17,9 @@ export function runEscapeAction(name: EscapeOperation, value = '') {
     : name === 'power' && s.phase === 'playing' ? s.target === 'supply-start' && value === s.powerLines && /^[01]{3}$/.test(value)
     : name === 'mirrors' && s.phase === 'playing' && s.target?.startsWith('mirror:') ? /^[01]{3}$/.test(value) && [...value].every((bit, i) => i === Number(s.target?.at(-1)) || bit === s.progress.story.escape.mirrors[i])
     : s.phase === 'mechanism' && (name === 'use' ? value.split(':')[1] === s.mechanism : device === s.mechanism);
-  if (!allowed) return { ok: false, text: 'Esta operación exige estar ante el mecanismo físico.', progress: s.progress };
+  if (!allowed) return { ok: false, text: t().rules.actions.notAtMechanism, progress: s.progress };
   const traceId = beginTrace(`${name}: ${value}`, 'physical');
-  traceStep(traceId, 'interpreted', 'Control físico del escape room, sin LLM.');
+  traceStep(traceId, 'interpreted', t().rules.actions.physicalControl);
   const result = escapeAction(name, value, s.progress);
   traceStep(traceId, result.ok ? 'executed' : 'rejected', result.text, { changes: stateChanges(s.progress, result.progress) });
   s.save(result.progress, traceId); s.set({ message: result.text });
@@ -29,7 +30,7 @@ export function runEscapeAction(name: EscapeOperation, value = '') {
 export function runStoryAction(name: StoryOperation, value = '', physical = false) {
   const s = useGame.getState();
   const traceId = beginTrace(`${name}${value ? ': ' + value : ''}`, physical ? 'physical' : 'deterministic');
-  traceStep(traceId, 'interpreted', physical ? 'Control físico de la instalación.' : 'Control determinista del terminal.');
+  traceStep(traceId, 'interpreted', physical ? t().rules.actions.installationControl : t().rules.actions.terminalControl);
   const result = storyAction(name, value, s.progress);
   traceStep(traceId, result.ok ? 'validated' : 'rejected', result.text);
   if (result.ok) traceStep(traceId, 'executed', result.text, { changes: stateChanges(s.progress, result.progress) });
@@ -50,35 +51,36 @@ export function adjustSupply(index: number) {
     || s.progress.story.zone !== 'containment' || s.progress.story.protocol !== 'none' || s.progress.story.escape.powerRouted
     || !((s.phase === 'playing' && s.target === `supply:${index}`) || (s.phase === 'mechanism' && s.mechanism === 'relay'))) return false;
   const powerLines = [...s.powerLines].map((bit, i) => i === index ? bit === '0' ? '1' : '0' : bit).join('');
-  const trace = beginTrace(`Interruptor ${index + 1}`, 'physical');
-  traceStep(trace, 'validated', 'Mando del distribuidor accesible; selección provisional, sin energizar.');
+  const trace = beginTrace(t().rules.actions.switchTrace(index + 1), 'physical');
+  traceStep(trace, 'validated', t().rules.actions.switchValidated);
   s.set({ powerLines });
-  traceStep(trace, 'executed', `Selección de líneas: ${s.powerLines} → ${powerLines}. El progreso guardado no cambia.`);
+  traceStep(trace, 'executed', t().rules.actions.switchExecuted(s.powerLines, powerLines));
   chime('switch');
   return true;
 }
 
 export function targetLabel(target: string) {
-  if (target.startsWith('supply:')) return `${useGame.getState().progress.story.escape.powerRouted ? 'Bloqueado' : 'Alternar'} · ${['Soporte vital', 'Archivo', 'Refrigeración'][Number(target.at(-1))]}`;
+  const { world, rules: { target: text } } = t();
+  if (target.startsWith('supply:')) return `${useGame.getState().progress.story.escape.powerRouted ? text.locked : text.toggle} · ${world.powerLineNames[Number(target.at(-1))]}`;
   if (target === 'supply-start') {
     const { progress } = useGame.getState();
-    return progress.power ? 'Red estable · arranque validado' : progress.story.escape.powerRouted ? 'Reconectar el suministro' : 'Validar y energizar el distribuidor';
+    return progress.power ? text.gridStable : progress.story.escape.powerRouted ? text.reconnect : text.energise;
   }
-  if (target.startsWith('mirror:')) return `Girar espejo ${'ABC'[Number(target.at(-1))]}`;
-  if (target === 'lab-validator') return 'Comprobar equilibrio del circuito';
-  if (target.startsWith('item:')) return `Recoger · ${ITEMS[target.slice(5) as ItemId].name}`;
-  if (target.startsWith('escape:')) return `Examinar · ${MECHANISMS[target.slice(7) as Mechanism]}`;
-  if (target.startsWith('doc:')) return `Leer · ${DOCUMENTS[target.slice(4) as DocumentId].title}`;
-  if (target.startsWith('valve:')) return `Ajustar regulador · ${['Contención', 'Refrigeración', 'Análisis'][Number(target.at(-1))]}`;
-  return ({ cell: 'Recuperar celda de energía', relay: 'Conectar distribuidor', terminal: 'Conectar con ECHO', door: 'Examinar compuerta', 'lab-terminal': 'ECHO · Validar circuito', 'core-terminal': 'ECHO · Archivo de memorias', 'lab-gate': 'Examinar esclusa del núcleo', 'exit-gate': 'Examinar salida' } as Record<string, string>)[target];
+  if (target.startsWith('mirror:')) return text.mirror('ABC'[Number(target.at(-1))]);
+  if (target === 'lab-validator') return text.validator;
+  if (target.startsWith('item:')) return text.take(world.items[target.slice(5) as ItemId].name);
+  if (target.startsWith('escape:')) return text.examine(world.mechanisms[target.slice(7) as Mechanism]);
+  if (target.startsWith('doc:')) return text.read(world.documents[target.slice(4) as DocumentId].title);
+  if (target.startsWith('valve:')) return text.regulator(world.channels[Number(target.at(-1))]);
+  return text.fixed[target];
 }
 
 export async function interact() {
   const s = useGame.getState();
   if (s.phase !== 'playing' || !s.target) return;
   const traceId = beginTrace(targetLabel(s.target), 'physical');
-  traceStep(traceId, 'interpreted', 'Objeto señalado por raycasting, a distancia de interacción.');
-  traceStep(traceId, 'validated', 'Interacción disponible en la fase de exploración.');
+  traceStep(traceId, 'interpreted', t().rules.actions.raycast);
+  traceStep(traceId, 'validated', t().rules.actions.available);
   s.save(increment(s.progress, 'interactions'));
   if (s.target.startsWith('supply:')) { adjustSupply(Number(s.target.at(-1))); return; }
   if (s.target === 'supply-start') { runEscapeAction('power', s.powerLines); return; }
@@ -93,43 +95,43 @@ export async function interact() {
     chime('terminal'); openPanel('mechanism'); return;
   }
   if (s.progress.story.protocol === 'erase' && ['terminal', 'lab-terminal', 'core-terminal'].includes(s.target)) {
-    traceStep(traceId, 'rejected', 'ECHO está aislada; el terminal no puede ejecutar instrucciones.');
-    s.set({ message: 'ECHO está aislada. No hay enlace disponible. La salida auxiliar permanece abierta.' }); chime('denied'); return;
+    traceStep(traceId, 'rejected', t().rules.actions.isolatedTrace);
+    s.set({ message: t().rules.actions.isolated }); chime('denied'); return;
   }
   if (s.target.startsWith('doc:')) {
     const id = s.target.slice(4) as DocumentId;
     const next = discover(useGame.getState().progress, id);
-    traceStep(traceId, 'executed', 'Documento recuperado.', { changes: stateChanges(s.progress, next) });
+    traceStep(traceId, 'executed', t().rules.actions.documentRecovered, { changes: stateChanges(s.progress, next) });
     s.save(next, traceId);
     s.set({ document: id }); chime('terminal'); openPanel('document'); return;
   }
   if (s.target.startsWith('valve:')) {
-    traceStep(traceId, 'executed', 'Control del regulador abierto; el valor solo cambia al ajustarlo.');
+    traceStep(traceId, 'executed', t().rules.actions.regulatorOpened);
     s.set({ valve: Number(s.target.at(-1)) as 0 | 1 | 2 }); openPanel('valve'); return;
   }
   if (s.target === 'lab-terminal' || s.target === 'core-terminal') {
-    traceStep(traceId, 'executed', 'Enlace con el terminal de esta zona abierto.');
+    traceStep(traceId, 'executed', t().rules.actions.zoneTerminalOpened);
     s.set({ activeTerminal: s.target === 'lab-terminal' ? 'lab' : 'core' }); chime('terminal'); openPanel('terminal'); return;
   }
   if (s.target === 'lab-gate' || s.target === 'exit-gate') {
-    traceStep(traceId, 'rejected', 'Esta esclusa exige completar los protocolos de su zona.');
-    s.set({ message: s.target === 'lab-gate' ? 'La esclusa exige equilibrio eléctrico y verificación óptica humana.' : 'Prepara el control independiente del archivo y confirma sus consecuencias en ECHO.' }); chime('denied'); return;
+    traceStep(traceId, 'rejected', t().rules.actions.gateTrace);
+    s.set({ message: s.target === 'lab-gate' ? t().rules.actions.labGate : t().rules.actions.exitGate }); chime('denied'); return;
   }
   if (s.target === 'cell' && !s.progress.cell) {
-    if (!s.progress.story.escape.locker) { s.set({ message: 'La celda permanece tras el cierre de la taquilla.' }); return; }
+    if (!s.progress.story.escape.locker) { s.set({ message: t().rules.actions.cellLocked }); return; }
     const next = { ...useGame.getState().progress, cell: true };
-    traceStep(traceId, 'executed', 'Celda recuperada físicamente.', { changes: stateChanges(s.progress, next) });
+    traceStep(traceId, 'executed', t().rules.actions.cellTrace, { changes: stateChanges(s.progress, next) });
     s.save(next, traceId); chime('cell');
-    s.set({ target: null, message: 'Celda recuperada. Abre el distribuidor derecho y úsala desde su inventario.' });
+    s.set({ target: null, message: t().rules.actions.cellRecovered });
   } else if (s.target === 'terminal') {
-    traceStep(traceId, 'executed', 'Enlace de ECHO abierto.');
+    traceStep(traceId, 'executed', t().rules.actions.terminalOpened);
     chime('terminal');
     s.set({ phase: 'terminal', target: null, activeTerminal: 'containment' });
     if (document.pointerLockElement) document.exitPointerLock();
   } else if (s.target === 'door') {
-    traceStep(traceId, 'rejected', 'La compuerta requiere autorización desde ECHO.');
+    traceStep(traceId, 'rejected', t().rules.actions.doorTrace);
     chime('denied');
-    s.set({ message: s.progress.power ? 'Autoriza la salida desde el terminal ECHO.' : 'La compuerta no recibe energía. Recupera la celda y activa el distribuidor.' });
+    s.set({ message: s.progress.power ? t().rules.actions.doorPowered : t().rules.actions.doorUnpowered });
   }
 }
 
@@ -147,7 +149,7 @@ export function closeTechnical() {
 
 export function resume() {
   const s = useGame.getState();
-  if (s.contextLost) { s.set({ phase: 'paused', message: 'Recarga para recuperar el contexto gráfico y tu partida.' }); return; }
+  if (s.contextLost) { s.set({ phase: 'paused', message: t().rules.actions.contextReload }); return; }
   // A finished chapter returns to its ending; an interrupted sequence plays again instead of being lost.
   if (s.progress.complete) { s.set({ phase: 'complete', target: null }); return; }
   if (s.cinematic) { s.set({ phase: 'cinematic', target: null }); return; }
@@ -161,11 +163,11 @@ export function capturePointer() {
   if (s.phase !== 'playing' || s.inputMode !== 'mouse') return;
   const canvas = document.querySelector('canvas');
   if (!canvas?.requestPointerLock) {
-    s.set({ inputMode: 'drag', message: 'Arrastra sobre la escena para mirar. WASD para moverte; E para interactuar.' });
+    s.set({ inputMode: 'drag', message: t().rules.actions.dragFallback });
     return;
   }
   const refused = () => {
-    if (useGame.getState().phase === 'playing') s.set({ message: 'Haz clic en la escena para capturar el ratón. También puedes arrastrar para mirar.' });
+    if (useGame.getState().phase === 'playing') s.set({ message: t().rules.actions.captureRetry });
   };
   try { canvas.requestPointerLock()?.catch(refused); } catch { refused(); }
 }

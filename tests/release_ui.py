@@ -10,7 +10,7 @@ base='http://127.0.0.1:5173'
 results=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-webgpu'])
-    page=browser.new_page(viewport={'width':1440,'height':960});errors=[]
+    page=browser.new_page(locale='es-ES', viewport={'width':1440,'height':960});errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base,wait_until='networkidle')
     expect(page.get_by_role('button',name='START EXPERIENCE')).to_be_enabled(timeout=30000)
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     results.append({'case':'architecture-events-real-metrics-native-navigation','status':'PASS'})
     page.close()
 
-    context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce')
+    context=browser.new_context(locale='es-ES', viewport={'width':390,'height':844},is_mobile=True,has_touch=True,reduced_motion='reduce')
     page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(base+'/behind-the-system?renderer=webgl',wait_until='networkidle')
     expect(page.get_by_role('dialog',name='Behind the System')).to_be_visible(timeout=20000)
@@ -84,7 +84,7 @@ with sync_playwright() as p:
     results.append({'case':'mobile-direct-technical-route-without-game-focus-trap-no-overflow','status':'PASS'})
     context.close()
 
-    context=browser.new_context()
+    context=browser.new_context(locale='es-ES')
     page=context.new_page()
     page.add_init_script("""(()=>{localStorage.setItem('echo.awakening.v1','broken');localStorage.setItem('echo.awakening.v1.backup',JSON.stringify({cell:true,installed:true,power:true,door:false,complete:false}));Object.defineProperty(navigator,'gpu',{get:()=>undefined})})()""")
     page.goto(base+'/?renderer=webgl',wait_until='networkidle')

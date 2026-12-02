@@ -46,7 +46,7 @@ with sync_playwright() as p:
       for zone in args.zones.split(','):
        for variant in args.variants.split(','):
         for trial in range(args.runs):
-            context=browser.new_context(viewport={'width':args.width,'height':args.height},device_scale_factor=.75 if variant=='dpr075' else args.dpr)
+            context=browser.new_context(locale='es-ES', viewport={'width':args.width,'height':args.height},device_scale_factor=.75 if variant=='dpr075' else args.dpr)
             page=context.new_page();errors=[];external=[]
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('request',lambda r:external.append(r.url) if not r.url.startswith((args.url.rstrip('/'),'blob:','data:')) else None)

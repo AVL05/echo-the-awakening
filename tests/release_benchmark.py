@@ -32,7 +32,7 @@ results=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-webgpu'])
     for trial in range(3):
-        context=browser.new_context(viewport={'width':1440,'height':900},device_scale_factor=1)
+        context=browser.new_context(locale='es-ES', viewport={'width':1440,'height':900},device_scale_factor=1)
         page=context.new_page();errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.add_init_script(instrument)

@@ -8,7 +8,7 @@ A first-person science-fiction experience built for the browser. Explore an aban
 
 Three connected zones, six connected mechanisms, seven discoverable records and two endings. The entire chapter works without a language model. Optional on-device inference gives ECHO another way to interpret your instructions and propose actual game actions.
 
-Current in-game language: **Spanish**. **Desktop only:** the game needs a computer with a keyboard, a mouse or trackpad and hardware-accelerated graphics. Phones and tablets see a notice instead, without loading the 3D world or offering the local model; Behind the System stays readable there. The 10–15 minute playtime is a design target, not a measured average from player research.
+Playable in **Spanish** and **English** ([language selection](#languages)). **Desktop only:** the game needs a computer with a keyboard, a mouse or trackpad and hardware-accelerated graphics. Phones and tablets see a notice instead, in their browser's language, without loading the 3D world or offering the local model; Behind the System stays readable there. The 10–15 minute playtime is a design target, not a measured average from player research.
 
 ![Containment reactor and opening screen](docs/images/awakening.png)
 
@@ -69,6 +69,14 @@ Actions save progress to localStorage with a previous-revision backup. Continuin
 
 The desktop check uses the primary pointer: only devices matching `(hover: none) and (pointer: coarse)` get the notice (see [Root.tsx](src/Root.tsx)), so computers with a touch screen keep the game. Touch support and the user agent are not used. The decision is made once per page load; reload after attaching a mouse or leaving tablet mode.
 
+## Languages
+
+On a first visit the game takes the first Spanish or English entry in the browser's preferred languages, and falls back to Spanish when there is none. Settings offer **Automatic**, **Español** and **English**; a manual choice is stored under its own `echo.locale` key, apart from the save, and survives a chapter restart. Switching applies without reloading, including 3D signs. Saves hold only IDs, numbers and flags, so either language continues the same game.
+
+The deterministic terminal understands commands in the active language only. The optional model receives that language's prompt, and switching releases it and clears its conversation memory. Entries already in the technical event log keep the language they were recorded in. Brand names and some diegetic readouts stay in English in both versions.
+
+Text lives in typed dictionaries under [src/i18n](src/i18n/): `es/` is the base and defines the type, so a missing or extra entry in `en/` fails `npm run typecheck`. To add a language, provide a matching dictionary and register it in [index.ts](src/i18n/index.ts).
+
 ## Performance profiles
 
 Automatic starts conservatively with the Laptop profile. Laptop targets 60 FPS, caps the render target at 1.2 million pixels and preserves native resolution when that budget allows it. Mean/p95 frame times first reduce DPR; sustained pressure then reduces shadow refresh from 8 to 4/2 Hz and dust density. Recovery is slower, with a 12-second cooldown; shadow-map size and material presets remain fixed. Medium and High retain their visual budgets. Menus render at 30 FPS, inference at 10 FPS, and paused/hidden scenes stop.
@@ -118,7 +126,7 @@ Repeated structures use instancing and shared procedural maps. Later zones initi
 
 ## Tests and limits
 
-The Vitest suite covers puzzle prerequisites, both protocols, invalid actions, persistence repair, capability checks, bounded traces and Worker lifecycle with explicitly mocked transport. Unit tests do **not** prove real inference.
+The Vitest suite covers puzzle prerequisites, both protocols, invalid actions, persistence repair, capability checks, bounded traces, language selection, commands in both languages and Worker lifecycle with explicitly mocked transport. Unit tests do **not** prove real inference.
 
 [Browser scripts](tests/) separately test physical WASD/mouse campaigns, production headers, WebGPU/WebGL fallback, optional real inference and explicit UI/checkpoint fixtures. They require Python, installed Chrome and Playwright:
 
@@ -128,6 +136,8 @@ node -e "['work/temp','outputs'].forEach(p=>require('node:fs').mkdirSync(p,{recu
 python tests/production_smoke.py http://127.0.0.1:4173/
 python tests/playthrough.py http://127.0.0.1:4173/
 ```
+
+The scripts pin the browser locale to `es-ES` because they select controls by their Spanish names. `python tests/i18n_ui.py http://127.0.0.1:5173/` checks language detection, the Settings choice, the phone notice and both languages in menus, panels and the scene, using a prepared state against the development server.
 
 The comparative evidence UI, keyboard focus, 390px layout, physical mirror/regulator raycasting and both final confirmations can also be checked against the development server with `python tests/escape_ui.py http://127.0.0.1:5173/`. This script explicitly places the camera and prepares coherent state fixtures; it is not a complete physical campaign or real-inference evidence. `python tests/compatibility.py` (development server) covers renderer fallback and the desktop-only notice under emulated phones, tablets and a touch-capable computer.
 

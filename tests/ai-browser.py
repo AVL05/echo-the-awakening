@@ -8,7 +8,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 for folder in ('work/temp','outputs'):(root/folder).mkdir(parents=True,exist_ok=True)
 os.environ['TEMP']=os.environ['TMP']=str(root/'work'/'temp')
 with sync_playwright() as p:
-    browser=p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),channel='chrome',headless=True,viewport={'width':1440,'height':960},args=['--enable-unsafe-webgpu'])
+    browser=p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),locale='es-ES', channel='chrome',headless=True,viewport={'width':1440,'height':960},args=['--enable-unsafe-webgpu'])
     page=browser.new_page();errors=[];external=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:print('CONSOLE',m.type,m.text[:350],flush=True) if m.type=='error' else None)

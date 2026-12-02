@@ -8,6 +8,8 @@ import { useTelemetry } from '../game/telemetry';
 import StoryRooms from './StoryRooms';
 import Cinematics from './Cinematics';
 import { useGame } from '../game/store';
+import { t } from '../i18n';
+import { useText } from '../i18n/react';
 import { frameBudget, GRAPHICS, PERFORMANCE_BUDGETS, renderDpr } from '../game/graphics';
 import { aiIsBusy, useEchoAi } from '../ai/controller';
 import { prepareScene } from './preparation';
@@ -50,7 +52,7 @@ function ContextRecovery() {
     let mounted = true;
     const lost = (event?: Event) => {
       event?.preventDefault();
-      if (mounted) useGame.getState().set({ contextLost: true, phase: 'paused', message: 'Se perdió el contexto gráfico. Recarga para recuperar la partida guardada.' });
+      if (mounted) useGame.getState().set({ contextLost: true, phase: 'paused', message: t().rules.actions.contextLost });
     };
     const device = (gl as unknown as { backend?: { device?: { lost: Promise<{ reason: string }> } } }).backend?.device;
     void device?.lost.then(info => { if (info.reason !== 'destroyed') lost(); });
@@ -82,12 +84,18 @@ class GraphicsBoundary extends Component<{ children: ReactNode }, { failed: bool
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(error: Error, info: ErrorInfo) { console.error('ECHO graphics', error, info.componentStack); }
   render() {
-    if (this.state.failed) return <div className="graphics-error" role="alert"><h2>La señal se ha interrumpido.</h2><p>Necesitas WebGL 2 o WebGPU habilitado y aceleración gráfica. Prueba el modo compatible.</p><button onClick={() => { const url = new URL(location.href); url.searchParams.set('renderer', 'webgl'); location.assign(url); }}>Reintentar con WebGL 2</button></div>;
+    if (this.state.failed) return <GraphicsError />;
     return this.props.children;
   }
 }
 
+function GraphicsError() {
+  const text = useText().ui.graphics;
+  return <div className="graphics-error" role="alert"><h2>{text.failedTitle}</h2><p>{text.failed}</p><button onClick={() => { const url = new URL(location.href); url.searchParams.set('renderer', 'webgl'); location.assign(url); }}>{text.retry}</button></div>;
+}
+
 export default memo(function World() {
+  const m = useText();
   const tier = useGame(s => s.tier);
   const scale = useGame(s => s.resolutionScale);
   const phase = useGame(s => s.phase);
@@ -100,7 +108,7 @@ export default memo(function World() {
   const frozen = hidden || ['paused', 'technical', 'complete'].includes(phase);
   const fpsBudget = frameBudget(tier, phase, inferenceBusy, hidden);
   const limited = frozen || fpsBudget > 0;
-  return <GraphicsBoundary><div className="world" aria-label="Instalación Lazarus, entorno tridimensional">
+  return <GraphicsBoundary><div className="world" aria-label={m.ui.graphics.world}>
     <Canvas frameloop={limited ? 'demand' : 'always'} shadows={profile.shadowSize ? { type: PCFShadowMap } : false} dpr={renderDpr(tier, viewport[0], viewport[1], devicePixelRatio, scale)} camera={{ fov: 62, near: 0.1, far: 100 }}
       gl={async props => {
         const options = { ...props, antialias: true, alpha: false, powerPreference: 'high-performance' } as WebGLRendererParameters;

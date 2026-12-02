@@ -15,11 +15,11 @@ with sync_playwright() as p:
     assert ending in ['preserve', 'erase']
     narrative_checks = []
     if test_ai:
-        browser = p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'), channel='chrome', headless=True, viewport={'width':1440,'height':960}, device_scale_factor=1, args=['--enable-unsafe-webgpu'])
+        browser = p.chromium.launch_persistent_context(str(root/'work'/'echo-ai-browser'),locale='es-ES', channel='chrome', headless=True, viewport={'width':1440,'height':960}, device_scale_factor=1, args=['--enable-unsafe-webgpu'])
         page = browser.new_page()
     else:
         browser = p.chromium.launch(channel='chrome', headless=True, args=['--enable-unsafe-webgpu'])
-        page = browser.new_page(viewport={'width': 1440, 'height': 960}, device_scale_factor=1)
+        page = browser.new_page(locale='es-ES', viewport={'width': 1440, 'height': 960}, device_scale_factor=1)
     resume_checkpoint = os.environ.get('ECHO_TEST_RESUME_LAB') == '1'
     if resume_checkpoint:
         assert not test_ai, 'Resume uses a deterministic campaign checkpoint'

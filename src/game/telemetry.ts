@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Action } from '../ai/actions';
 import type { Progress } from './progress';
+import { t } from '../i18n';
 
 export type Stage = 'received' | 'interpreted' | 'validated' | 'confirmation' | 'executed' | 'rejected' | 'cancelled' | 'saved' | 'error';
 export type Trace = { id: number; input: string; origin: 'llm' | 'deterministic' | 'physical'; started: number; action?: Action; steps: { stage: Stage; ms: number; detail: string }[]; changes?: Record<string, { before: unknown; after: unknown }> };
@@ -10,7 +11,7 @@ export const useTelemetry = create<{ metrics: Metrics; traces: Trace[]; panel: b
 }));
 let sequence = 0;
 export function beginTrace(input: string, origin: Trace['origin']) {
-  const trace: Trace = { id: ++sequence, input: input.slice(0, 400), origin, started: performance.now(), steps: [{ stage: 'received', ms: 0, detail: 'Instrucción recibida en este dispositivo.' }] };
+  const trace: Trace = { id: ++sequence, input: input.slice(0, 400), origin, started: performance.now(), steps: [{ stage: 'received', ms: 0, detail: t().rules.trace.received }] };
   useTelemetry.setState(s => ({ traces: [...s.traces, trace].slice(-24) }));
   return trace.id;
 }
