@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AdditiveBlending, BackSide, CanvasTexture, DoubleSide, Group, Mesh, MeshStandardMaterial, PointLight, SpriteMaterial, type Texture } from 'three';
+import { AdditiveBlending, CanvasTexture, DoubleSide, Group, Mesh, MeshStandardMaterial, PointLight, SpriteMaterial, type Texture } from 'three';
 import { useGame } from '../game/store';
 import { t } from '../i18n';
 import { useText } from '../i18n/react';
-import { labelTexture, reflectionEnvironment, surfaceDetails, surfaceTexture, sharedFloor, disposeSharedFloor, floorOcclusion, UNIT_BOX } from './materials';
+import { bevelBox, disposeBevelBoxes, labelTexture, reflectionEnvironment, surfaceDetails, surfaceTexture, sharedFloor, disposeSharedFloor, floorOcclusion, UNIT_BOX } from './materials';
+import ContainmentDetail from './ContainmentDetail';
 import Industrial, { AtmosphericDust, BoxInstances, ReactorField, type BoxInstance } from './Industrial';
 import { isSceneVisible, suspendHiddenUpdates } from './visibility';
 import { GRAPHICS } from '../game/graphics';
@@ -13,12 +14,14 @@ import { setRoomAudio } from '../game/audio';
 type Position = [number, number, number];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const boxMaterials = new Map<string, MeshStandardMaterial>();
-export function Box({ position, size, color = '#252e30', metal = 0.65, rough = 0.65, rotation = [0, 0, 0], glow, map, bump, roughMap }: {
-  position: Position; size: Position; color?: string; metal?: number; rough?: number; rotation?: Position; glow?: string; map?: Texture; bump?: Texture; roughMap?: Texture;
+export function Box({ position, size, color = '#252e30', metal = 0.65, rough = 0.65, rotation = [0, 0, 0], glow, map, bump, roughMap, bevel = false }: {
+  position: Position; size: Position; color?: string; metal?: number; rough?: number; rotation?: Position; glow?: string; map?: Texture; bump?: Texture; roughMap?: Texture; bevel?: boolean;
 }) {
   const key = [color, metal, rough, glow, map?.uuid].join('|');
   if (!boxMaterials.has(key)) boxMaterials.set(key, new MeshStandardMaterial({ color, metalness: metal, roughness: rough, map: map ?? null, bumpMap: bump ?? null, bumpScale: 0.035, roughnessMap: roughMap ?? null, emissive: glow ?? '#000000', emissiveIntensity: glow ? 2.5 : 0 }));
-  return <mesh position={position} rotation={rotation} scale={size} matrixAutoUpdate={false} onUpdate={mesh => mesh.updateMatrix()} geometry={UNIT_BOX} material={boxMaterials.get(key)} castShadow={!glow && Math.min(...size) > 0.12} receiveShadow dispose={null} />;
+  // Bevelled boxes carry their size in the geometry; thin parts stay plain so glow strips keep sharp edges.
+  const rounded = bevel && Math.min(...size) >= 0.1;
+  return <mesh position={position} rotation={rotation} scale={rounded ? undefined : size} matrixAutoUpdate={false} onUpdate={mesh => mesh.updateMatrix()} geometry={rounded ? bevelBox(...size) : UNIT_BOX} material={boxMaterials.get(key)} castShadow={!glow && Math.min(...size) > 0.12} receiveShadow dispose={null} />;
 }
 
 export function Sign({ text, position, size = [2.4, 0.6], color, rotation = [0, 0, 0] }: {
@@ -73,11 +76,11 @@ function Reactor() {
   return <group position={[0, 0, 0.2]}>
     <mesh position={[0, 0.22, 0]} receiveShadow><cylinderGeometry args={[2.65, 2.85, 0.44, 64]} /><meshStandardMaterial color="#252e30" metalness={0.8} roughness={0.4} /></mesh>
     <mesh position={[0, 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}><torusGeometry args={[2.45, 0.025, 8, 96]} /><meshBasicMaterial color={color} /></mesh>
-    <Box position={[0, 0.7, 0]} size={[1.7, 0.5, 1.7]} color="#323b3b" />
+    <Box bevel position={[0, 0.7, 0]} size={[1.7, 0.5, 1.7]} color="#323b3b" />
     {[-1, 1].map(side => <group key={side}>
-      <Box position={[side * 2.75, 1.75, 0]} size={[0.65, 3.5, 1.2]} color="#39413f" />
+      <Box bevel position={[side * 2.75, 1.75, 0]} size={[0.65, 3.5, 1.2]} color="#39413f" />
       <Box position={[side * 2.77, 2, 0.63]} size={[0.15, 2.5, 0.04]} glow={color} />
-      <Box position={[side * 1.8, 0.8, 0]} size={[0.4, 2, 0.6]} rotation={[0, 0, side * -0.75]} />
+      <Box bevel position={[side * 1.8, 0.8, 0]} size={[0.4, 2, 0.6]} rotation={[0, 0, side * -0.75]} />
     </group>)}
     <group position={[0, 3.3, 0]}>
       <mesh castShadow><torusGeometry args={[2.45, 0.26, 12, 96]} /><meshStandardMaterial color="#58605b" metalness={0.78} roughness={0.32} /></mesh>
@@ -108,8 +111,8 @@ function Terminal() {
     if (hologram.current) hologram.current.rotation.y = Math.sin(clock.elapsedTime * 0.4) * 0.22;
   });
   return <group position={[0, 0, -4.5]}>
-    <Box position={[0, 0.6, 0]} size={[2.8, 1.2, 1.0]} color="#263235" />
-    <Box position={[0, 1.18, 0.15]} size={[2.5, 0.12, 1]} color="#52615d" rotation={[0.16, 0, 0]} />
+    <Box bevel position={[0, 0.6, 0]} size={[2.8, 1.2, 1.0]} color="#263235" />
+    <Box bevel position={[0, 1.18, 0.15]} size={[2.5, 0.12, 1]} color="#52615d" rotation={[0.16, 0, 0]} />
     <Box position={[0, 1.28, 0.05]} size={[1.9, 0.025, 0.55]} glow="#4b968e" />
     <mesh position={[0, 1.55, 0]} userData={{ interact: 'terminal' }} visible={false}><boxGeometry args={[2.8, 2, 1.2]} /></mesh>
     <group ref={hologram} visible={!isolated} position={[0, 2.3, 0]}>
@@ -136,8 +139,8 @@ function Props() {
   });
   return <>
     <group position={[-5.5, 0, 1.5]}>
-      <Box position={[0, 0.48, 0]} size={[1.3, 0.96, 1.3]} />
-      <Box position={[0, 1, 0]} size={[1.6, 0.14, 1.6]} color="#545b54" />
+      <Box bevel position={[0, 0.48, 0]} size={[1.3, 0.96, 1.3]} />
+      <Box bevel position={[0, 1, 0]} size={[1.6, 0.14, 1.6]} color="#545b54" />
       <Sign text={signs.reserve} position={[0, 0.7, 0.66]} size={[1.05, 0.26]} />
       {!cell && locker && <group ref={battery} position={[0, 1.55, 0]}>
         <mesh userData={{ interact: 'cell' }} castShadow><cylinderGeometry args={[0.18, 0.18, 0.8, 16]} /><meshStandardMaterial color="#c8c8b1" metalness={0.75} roughness={0.25} emissive="#ebae61" emissiveIntensity={0.4} /></mesh>
@@ -147,8 +150,8 @@ function Props() {
       <Box position={[0, 1.09, 0.7]} size={[1.2, 0.03, 0.025]} glow={cell ? '#365b54' : '#d6a36a'} />
     </group>
     <group position={[5.8, 0, -1.5]}>
-      <Box position={[0, 0.95, 0]} size={[1.2, 1.9, 1.2]} color="#39423e" />
-      <Box position={[0, 1.52, 0.62]} size={[0.95, 0.65, 0.06]} color="#101c1e" />
+      <Box bevel position={[0, 0.95, 0]} size={[1.2, 1.9, 1.2]} color="#39423e" />
+      <Box bevel position={[0, 1.52, 0.62]} size={[0.95, 0.65, 0.06]} color="#101c1e" />
       <mesh position={[0, 1.5, 0.7]} userData={{ interact: 'relay' }}><boxGeometry args={[1.2, .9, 0.25]} /><meshStandardMaterial color="#152323" transparent opacity={0.15} /></mesh>
       {[0, 1, 2].map(i => <Box key={i} position={[-0.28 + i * 0.28, 1.52, 0.67]} size={[0.12, 0.37, 0.03]} glow={power ? '#7bdec5' : '#ab754b'} />)}
       <Sign text={signs.energy} position={[0, 0.9, 0.62]} size={[1.05, 0.26]} />
@@ -156,12 +159,12 @@ function Props() {
     </group>
     {[-1, 1].map(side => <group key={side} position={[side * 7.8, 0, -6]}>
       {[0, 1, 2].map(i => <group key={i} position={[0, 0, -i * 1.1]}>
-        <Box position={[0, 1.5, 0]} size={[1.2, 3, 0.9]} color="#182326" />
+        <Box bevel position={[0, 1.5, 0]} size={[1.2, 3, 0.9]} color="#182326" />
         <BoxInstances color="#53605b" items={Array.from({ length: 8 }, (_, n) => ({ position: [-side * 0.62, 0.3 + n * 0.34, 0], size: [0.025, 0.17, 0.65] }))} />
         <BoxInstances color={power ? '#78b8a2' : '#92714e'} glow={power ? '#78b8a2' : '#92714e'} items={Array.from({ length: 8 }, (_, n) => ({ position: [-side * 0.64, 0.3 + n * 0.34, 0.2], size: [0.035, 0.035, 0.1] }))} />
       </group>)}
     </group>)}
-    {Array.from({ length: 6 }, (_, i) => <Box key={i} position={[-7.4 + i * 0.34, 0.06, 7 + i * 0.2]} size={[0.13, 0.12, 1.3]} rotation={[0, -0.2, 0]} color="#212829" />)}
+    {Array.from({ length: 6 }, (_, i) => <Box bevel key={i} position={[-7.4 + i * 0.34, 0.06, 7 + i * 0.2]} size={[0.13, 0.12, 1.3]} rotation={[0, -0.2, 0]} color="#212829" />)}
   </>;
 }
 
@@ -182,11 +185,11 @@ function Door() {
   }, [open, set]);
   return <group position={[0, 0, -12]}>
     {[-1, 1].map(side => <group key={side}>
-      <Box position={[side * 5.4, 3.8, 0]} size={[7.2, 7.6, 0.65]} color="#515751" metal={0.15} />
-      <Box position={[side * 1.95, 2.1, 0.4]} size={[0.25, 4.2, 0.4]} color="#303d3e" />
+      <Box bevel position={[side * 5.4, 3.8, 0]} size={[7.2, 7.6, 0.65]} color="#515751" metal={0.15} />
+      <Box bevel position={[side * 1.95, 2.1, 0.4]} size={[0.25, 4.2, 0.4]} color="#303d3e" />
       <Box position={[side * 1.78, 2.1, 0.64]} size={[0.04, 3.9, 0.03]} glow={open ? '#a0dfcc' : '#cb8f58'} />
     </group>)}
-    <Box position={[0, 5.6, 0]} size={[4.2, 3, 0.65]} color="#515751" metal={0.15} />
+    <Box bevel position={[0, 5.6, 0]} size={[4.2, 3, 0.65]} color="#515751" metal={0.15} />
     {[-1, 1].map(side => <mesh key={side} ref={side < 0 ? left : right} position={[side * 0.84, 2.1, 0]} castShadow>
       <boxGeometry args={[1.68, 4.2, 0.3]} /><meshStandardMaterial color="#394747" metalness={0.65} roughness={0.5} />
       <BoxInstances color="#202e32" items={[-1.3, 0, 1.3].map(y => ({ position: [0, y, 0.18], size: [1.35, 0.76, 0.06] }))} />
@@ -197,7 +200,7 @@ function Door() {
     <Sign text={signs.sector} position={[0, 5.0, 0.36]} size={[3.5, 0.8]} />
     <Sign text={open ? signs.authorized : signs.quarantine} position={[0, 4.4, 0.36]} size={[2, 0.35]} color={open ? '#a0dfcc' : '#c9a47e'} />
     <Box position={[0, 4.03, 0.3]} size={[3.3, 0.16, 0.2]} glow="#e4e4c8" />
-    {[-1, 1].map(side => <Box key={side} position={[side * 1.85, 2, -2.5]} size={[0.2, 4, 5]} color="#303f3d" />)}
+    {[-1, 1].map(side => <Box bevel key={side} position={[side * 1.85, 2, -2.5]} size={[0.2, 4, 5]} color="#303f3d" />)}
     <pointLight position={[0, 2.4, -2]} color="#c3e7d3" intensity={35} distance={8} />
   </group>;
 }
@@ -249,6 +252,8 @@ export default function Room() {
   const profile = GRAPHICS[tier];
   const effects = useGame(s => s.effects);
   const blackout = useGame(s => s.incident === 'blackout');
+  // A modest fill while the player is in the Containment hall; the other rooms keep their own balance.
+  const hall = zone === 'containment';
   const floorGuides = useMemo<BoxInstance[]>(() => [-1, 1].flatMap(side => Array.from({ length: 10 }, (_, i) => ({ position: [side * 3.7, 0.014, -10 + i * 2.4], size: [0.055, 0.02, 1.1] }))), []);
   const structure = useMemo(() => {
     const columns: BoxInstance[] = [], beams: BoxInstance[] = [], lights: BoxInstance[] = [];
@@ -267,13 +272,13 @@ export default function Room() {
   useEffect(() => { scene.environment = environment; scene.environmentIntensity = 0.48; return () => { scene.environment = null; }; }, [environment, scene]);
   useEffect(() => () => {
     concrete.dispose(); disposeSharedFloor(); wallDetail.bump.dispose(); wallDetail.roughness.dispose(); environment.dispose();
-    boxMaterials.forEach(material => material.dispose()); boxMaterials.clear(); UNIT_BOX.dispose();
+    boxMaterials.forEach(material => material.dispose()); boxMaterials.clear(); UNIT_BOX.dispose(); disposeBevelBoxes();
   }, [concrete, floor, detail, wallDetail, environment]);
   return <>
     <color attach="background" args={['#0d171c']} />
     <fogExp2 attach="fog" args={['#17242a', tier === 'low' ? 0.022 : 0.027]} />
-    <ambientLight intensity={blackout ? 0.04 : 0.28} color="#7e9fa9" />
-    <hemisphereLight args={['#8ca9b2', '#20211d', blackout ? 0.12 : 0.7]} />
+    <ambientLight intensity={blackout ? 0.04 : hall ? 0.34 : 0.28} color="#7e9fa9" />
+    <hemisphereLight args={['#8ca9b2', '#20211d', blackout ? 0.12 : hall ? 0.84 : 0.7]} />
     <group ref={visibleRoom} userData={{ sceneZone: 'containment' }} onUpdate={suspendHiddenUpdates}>
     <spotLight key={profile.shadowSize} position={[2, 7, 5]} color="#ffce94" intensity={280} angle={0.75} penumbra={0.8} distance={24} castShadow={profile.shadowSize > 0} shadow-autoUpdate={tier !== 'laptop'} shadow-needsUpdate shadow-mapSize={[profile.shadowSize || 512, profile.shadowSize || 512]} shadow-bias={-0.0007} shadow-normalBias={0.02} />
     <pointLight position={[-6, 3, 5]} color="#e2ac77" intensity={45} distance={12} />
@@ -297,10 +302,9 @@ export default function Room() {
     <Box position={[0, 3.8, 13]} size={[18, 7.6, 0.4]} color="#414a46" map={concrete} bump={wallDetail.bump} roughMap={wallDetail.roughness} metal={0.1} />
     {[-5, 5].map(x => <group key={x}>
       <Box position={[x, 7.25, 2]} size={[0.8, 0.16, 5]} glow="#b4b6a0" />
-      {profile.beams && effects && <mesh position={[x, 4.2, 2]} raycast={() => {}}><cylinderGeometry args={[0.2, 2.6, 6, 32, 1, true]} /><meshBasicMaterial color="#cfbd91" transparent opacity={0.013} depthWrite={false} side={BackSide} blending={AdditiveBlending} /></mesh>}
     </group>)}
     <BoxInstances items={floorGuides} color="#252e30" metal={0.65} roughness={0.65} glow={power ? '#b8d5bd' : '#8c7150'} />
-    <Industrial /><Reactor />{profile.beams && effects && <ReactorField />}<Terminal /><Props /><Door /><AtmosphericDust /><ReactiveLighting />
+    <Industrial /><ContainmentDetail /><Reactor />{profile.beams && effects && <ReactorField />}<Terminal /><Props /><Door /><AtmosphericDust /><ReactiveLighting />
     </group>
   </>;
 }
